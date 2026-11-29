@@ -312,9 +312,9 @@ static void interpExitBlock(CompilerContext *ctx, nodeType *blockNode)
 }
 
 /* A string concatenation or a call to a function returning a string
-   producono un buffer nuovo, di cui deve farsi carico chi consuma il risultato (print, un'altra
-   concatenazione, un'assegnazione). Costanti e variabili restituiscono invece un puntatore
-   preso in prestito. */
+  they produce a new buffer, for which the consumer of the result (a print operation, another
+  concatenation, an assignment) must take responsibility.
+  Constants and variables, by contrast, return a borrowed pointer. */
 static int isFreshString(const nodeType *n)
 {
 	return n != NULL && n->type == typeOperator && n->type1 == T_STRING &&
@@ -1406,7 +1406,7 @@ int main(int argc, char **argv)
 			strncpy(base_name, argv[1], sizeof(base_name) - 5); // Leave room for ".asm" and '\0'
 			base_name[sizeof(base_name) - 5] = '\0';
 			char *dot = strrchr(base_name, '.');
-			if (dot) *dot = '\0'; // Rimuove l'estensione
+			if (dot) *dot = '\0'; // Removes the extension
 
 			// 3. Generate .asm file (size 260 to avoid truncation warnings)
 			char out_file[260]; 

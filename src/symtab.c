@@ -512,7 +512,7 @@ int scopeUpdateValue(CompilerContext *ctx, Scope *pScope, char *Key, enumTipo0 t
 }
 
 
-// -------------------------- Nomi univoci e scope persistenti -----------------------------------------
+// -------------------------- Unique names and persistent scopes -----------------------------------------
 
 static int htIndexOf(const char *Key)
 {
@@ -575,8 +575,7 @@ void scopeAssignUniqueName(CompilerContext *ctx, Scope *pScope, const char *Key)
 	   never contain '.', so "x.1" cannot collide with a user variable). */
 	if ( pScope->top > 0 )
 	{
-		/* Newly inserted node already has uniqueName == Key: exclude it
-		   dal controllo temporaneamente. */
+		/* Newly inserted node already has uniqueName == Key: temporarily exclude it from control. */
 		char *saved = t->uniqueName;
 		t->uniqueName = NULL;
 

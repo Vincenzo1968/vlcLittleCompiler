@@ -132,7 +132,7 @@ static char *readWholeFile(const char *path)
 	return buf;
 }
 
-/* If the line is a directive  #include "x"  copia x in name e restituisce 1 */
+/* If the line is a directive  #include "x"  copies x into name and returns 1 */
 static int parseDirective(const char *line, size_t len, char *name, size_t nameSize)
 {
 	size_t i = 0, k = 0;
@@ -165,7 +165,7 @@ static int includeFile(Inc *st, const char *fromDisplay, int fromLine, const cha
 	char *text;
 	int i, ok;
 
-	/* percorso relativo alla directory del file che include */
+	/* path relative to the directory of the file that includes it */
 	if (name[0] == '/') {
 		snprintf(disp, sizeof(disp), "%s", name);
 	} else {

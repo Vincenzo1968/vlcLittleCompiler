@@ -3002,7 +3002,7 @@ void tacOptimizeO3(CompilerContext *ctx, TACList *tac)
         tacCompact(ctx, tac);
         if (tac->count == 0) break;
 
-        /* NOVITÀ: Induction Variable Strength Reduction */
+        /* Induction Variable Strength Reduction */
         if (tacLinearIVSR(ctx, tac)) {
             stepChanged = 1;
             tacOptimizeO1(ctx, tac);
