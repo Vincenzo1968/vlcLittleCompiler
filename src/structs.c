@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -60,44 +60,24 @@ along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
 #define SL_MAXVARS   256
 #define SL_MAXARGS   64
 
-/* ---------------------------------------------------------------- buffer */
+enum { K_ID = 1, K_NUM, K_STR, K_PUNCT, K_EOF };
 
-typedef struct {
+typedef struct
+{
 	char *s;
 	size_t n, cap;
 } Buf;
 
-static void bufAdd(Buf *b, const char *p, size_t len)
+typedef struct
 {
-	if (b->n + len + 1 > b->cap) {
-		size_t nc = b->cap ? b->cap * 2 : 256;
-		char *ns;
-		while (nc < b->n + len + 1) nc *= 2;
-		ns = (char *)realloc(b->s, nc);
-		if (!ns) return;
-		b->s = ns;
-		b->cap = nc;
-	}
-	memcpy(b->s + b->n, p, len);
-	b->n += len;
-	b->s[b->n] = '\0';
-}
-
-static void bufStr(Buf *b, const char *s) { bufAdd(b, s, strlen(s)); }
-static void bufCh(Buf *b, char c) { bufAdd(b, &c, 1); }
-
-/* ---------------------------------------------------------------- token */
-
-enum { K_ID = 1, K_NUM, K_STR, K_PUNCT, K_EOF };
-
-typedef struct {
 	int kind;
 	int start, end;   /* offset in source */
 	int line;
 	char *text;
 } Tok;
 
-typedef struct {
+typedef struct
+{
 	char name[64];
 	char typ[16];      /* int, real, bool, string (if sid < 0) */
 	int sid;          /* struct nested, or -1 */
@@ -105,36 +85,42 @@ typedef struct {
 	char dims[SL_MAXDIMS][16];
 } Field;
 
-typedef struct {
+typedef struct
+{
 	char name[64];
 	int nfields;
 	Field fields[SL_MAXFIELDS];
 } StructDef;
 
-typedef struct {
+typedef struct
+{
 	char suffix[256];   /* p.es. "pos$x" */
 	char typ[16];
 	int ndims;
 	char dims[SL_MAXDIMS][16];
 } Leaf;
 
-typedef struct {
+typedef struct
+{
 	char name[64];
 	int sid;            /* -1: "regular" variable (only used to handle shadowing) */
 	int ndims;
 } VarEnt;
 
-typedef struct {
+typedef struct
+{
 	VarEnt vars[SL_MAXVARS];
 	int n;
 } ScopeEnt;
 
-typedef struct {
+typedef struct
+{
 	char name[64];
 	int retSid;
 } FuncEnt;
 
-typedef struct {
+typedef struct
+{
 	CompilerContext *ctx;
 	const char *src;
 	Tok *toks;
@@ -153,7 +139,8 @@ typedef struct {
 	int pos;              /* copy position in source (non-flat mode) */
 } SL;
 
-typedef struct {
+typedef struct
+{
 	int isLeaf;
 	int sid;              /* struct current (if !isLeaf) */
 	char name[256];       /* name mangled (prefix or leaf) */
@@ -164,6 +151,70 @@ typedef struct {
 	int next;             /* first token after the path */
 	int line;
 } Path;
+
+static void bufAdd(Buf *b, const char *p, size_t len);
+static void bufStr(Buf *b, const char *s);
+static void bufCh(Buf *b, char c);
+static void slError(SL *sl, int line, const char *msg, const char *arg);
+static int isTok(const SL *sl, int i, const char *t);
+static int isKind(const SL *sl, int i, int kind);
+static int isTypeKw(const char *s);
+static int isReserved(const char *s);
+static int tokAdd(SL *sl, int kind, int start, int end, int line);
+static int tokenize(SL *sl);
+static int structFind(const SL *sl, const char *name);
+static int funcFindSl(const SL *sl, const char *name);
+static void varDeclare(SL *sl, const char *name, int sid, int ndims);
+static int slScopePush(SL *sl);
+static int collectLeaves(SL *sl, int sid, const char *prefix, char dims[][16], int nd, Leaf *out, int *nout);
+static int parseStructDef(SL *sl, int i);
+static void funcAdd(SL *sl, const char *name, int retSid);
+static int prescan(SL *sl, int *removeFlags);
+static int matchClose(const SL *sl, int i);
+static int newlinesBetween(const SL *sl, int a, int b);
+static void pathFree(Path *p);
+static int parsePath(SL *sl, int i, int iend, Path *p);
+static void pathLeafText(const Path *p, Buf *out);
+static int expandWhole(SL *sl, const Path *p, char **names, int maxn, int forAssign);
+static int rewriteArgs(SL *sl, int open, int close, Buf *out, const char *extraLeading);
+static void emitLeafDecl(Buf *out, const char *name, const Leaf *lf, char dims[][16], int nd);
+static int emitStructVar(SL *sl, int line, const char *name, int sid, char dims[][16], int nd, Buf *out);
+static int rewriteFuncHeader(SL *sl, int i, Buf *out);
+static void emitTok(SL *sl, int i, Buf *out, int flat, int *first);
+static void emitReplacement(SL *sl, int i, int j, const char *text, Buf *out, int flat, int *first);
+static void rewriteRange(SL *sl, int i0, int i1, Buf *out, int flat);
+
+// ------------------------------------------------------------------------------------------------------------
+
+/* ---------------------------------------------------------------- buffer */
+
+static void bufAdd(Buf *b, const char *p, size_t len)
+{
+	if (b->n + len + 1 > b->cap) {
+		size_t nc = b->cap ? b->cap * 2 : 256;
+		char *ns;
+		while (nc < b->n + len + 1) nc *= 2;
+		ns = (char *)realloc(b->s, nc);
+		if (!ns) return;
+		b->s = ns;
+		b->cap = nc;
+	}
+	memcpy(b->s + b->n, p, len);
+	b->n += len;
+	b->s[b->n] = '\0';
+}
+
+static void bufStr(Buf *b, const char *s)
+{
+	bufAdd(b, s, strlen(s));
+}
+
+static void bufCh(Buf *b, char c)
+{
+	bufAdd(b, &c, 1);
+}
+
+/* ---------------------------------------------------------------- token */
 
 static void slError(SL *sl, int line, const char *msg, const char *arg)
 {

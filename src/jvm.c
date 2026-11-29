@@ -17,8 +17,9 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
+
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
@@ -68,6 +69,141 @@ along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
 #define ARRAY_TO_F8(arr,v){ buff = (BYTE*)&v;\
 		FORMAT_QWORD(arr,0);\
 		v = *( (F8*)arr ); }
+
+enum { VK_LOCAL = 0, VK_STATIC, VK_REF };
+
+typedef struct {
+	int kind;            /* VK_LOCAL: local slot; VK_STATIC: static field; VK_REF: single-element array in slot */
+	int slot;
+	enumTipo1 type1;     /* scalar type or element type if isArray */
+	int isArray;
+	const char *name;
+} VarRef;
+
+typedef struct {
+	char *name;
+	char *desc;
+	U2 nameIdx;
+	U2 descIdx;
+} FieldRec;
+
+typedef struct {
+	char *name;
+	char *desc;
+	U2 nameIdx;
+	U2 descIdx;
+	U1 *code;
+	int codeLen;
+	U2 maxStack;
+	U2 maxLocals;
+} MethodRec;
+
+typedef struct {
+	FieldRec *fields;
+	int nFields, capFields;
+	MethodRec *methods;
+	int nMethods, capMethods;
+	int funcMode;        /* program contains functions: globals = static fields */
+} JvmUnit;
+
+typedef struct {
+	char *name;
+	int kind;
+	int slot;
+	enumTipo1 type1;
+	int isArray;
+	int isParam;
+} SegVar;
+
+typedef struct JvmSeg {
+	SegVar *vars;
+	int n, cap;
+	int nextSlot;
+	int funcMode;
+	int isVoid;
+	enumTipo1 retType;
+	JvmUnit *unit;
+	jvmHashTable **pHT;
+} JvmSeg;
+
+typedef struct {
+	char *name;
+	enumTipo1 type1;
+	int slot;
+} TempSlot;
+
+typedef struct {
+	TempSlot *items;
+	int count;
+	int capacity;
+	JvmSeg *seg;
+} TempTable;
+
+typedef struct {
+	char *name;
+	int offset;
+} LabelPos;
+
+typedef struct {
+	int instrPos;
+	int operandPos;
+	char *labelName;
+} JumpFixup;
+
+static void jvmUpdateStack(CompilerContext *ctx, int delta);
+static void jvmEmitU1(CompilerContext *ctx, U1 b, int stackDelta);
+static void jvmEmitU2(CompilerContext *ctx, U2 v);
+static void jvmEmitS2(CompilerContext *ctx, S2 v);
+static int jvmWriteCpUtf8(CompilerContext *ctx, int index, const char *str);
+static int jvmWriteCpTwoU2(CompilerContext *ctx, int index, U1 tag, U2 v1, U2 v2);
+static void jvmPushInt(CompilerContext *ctx, int val, jvmHashTable **pHT);
+static void jvmPushDouble(CompilerContext *ctx, double val, jvmHashTable **pHT);
+static void jvmPushString(CompilerContext *ctx, const char *sz, jvmHashTable **pHT);
+static void jvmEmitLoadLocal(CompilerContext *ctx, int slot, enumTipo1 t1);
+static void jvmEmitStoreLocal(CompilerContext *ctx, int slot, enumTipo1 t1);
+static void jvmEmitLoadArrayRef(CompilerContext *ctx, int slot);
+static void jvmEmitStoreArrayRef(CompilerContext *ctx, int slot);
+static void tempTableInit(CompilerContext *ctx, TempTable *tt);
+static void tempTableFree(CompilerContext *ctx, TempTable *tt);
+static int tempTableFind(CompilerContext *ctx, const TempTable *tt, const char *name);
+static int tempTableEnsure(CompilerContext *ctx, TempTable *tt, const char *name, enumTipo1 type1);
+static U2 jvmCpUtf8(CompilerContext *ctx, const char *s);
+static U2 jvmCpTwoU2(CompilerContext *ctx, U1 tag, U2 v1, U2 v2);
+static void jvmDescOf(enumTipo1 t, int isArray, char *out);
+static void jvmMethodDesc(const FuncDef *f, char *out);
+static U2 jvmFieldrefIdx(CompilerContext *ctx, jvmHashTable **pHT, JvmUnit *unit, const char *name, const char *desc);
+static U2 jvmMethodrefIdx(CompilerContext *ctx, jvmHashTable **pHT, const char *name, const char *desc, U2 *pNameIdx, U2 *pDescIdx);
+static void segFree(JvmSeg *seg);
+static int jvmVarLookup(CompilerContext *ctx, Scope *pScope, const TempTable *tt, const char *name, VarRef *vr);
+static void jvmEmitXaload(CompilerContext *ctx, enumTipo1 t);
+static void jvmEmitXastore(CompilerContext *ctx, enumTipo1 t);
+static void jvmEmitLoadVar(CompilerContext *ctx, const VarRef *vr, const TempTable *tt);
+static void jvmEmitStoreVar(CompilerContext *ctx, const VarRef *vr, const TempTable *tt);
+static void jvmEmitLoadArrayVar(CompilerContext *ctx, const VarRef *vr, const TempTable *tt);
+static void jvmEmitNewArrayOfType(CompilerContext *ctx, jvmHashTable **pHT, enumTipo1 t1);
+static void jvmEmitNewArrayOnStack(CompilerContext *ctx, jvmHashTable **pHT, const HashTable *t);
+static void jvmEmitInitVar(CompilerContext *ctx, jvmHashTable **pHT, const TempTable *tt, const HashTable *Dati, const VarRef *vr);
+static int isTacNumericLit(CompilerContext *ctx, const char *s, double *outDbl, long *outInt, int *isInt);
+static int isTacBoolLit(CompilerContext *ctx, const char *s, int *outBool);
+static int isTacStringLit(CompilerContext *ctx, const char *s);
+static int tacElemByteSize(CompilerContext *ctx, enumTipo1 t1);
+static enumTipo1 jvmInferOperandType(CompilerContext *ctx, const char *opStr, Scope *pScope, const TempTable *tt, enumTipo1 fallback);
+static void jvmPrepareTemps(CompilerContext *ctx, const TACList *tac, int from, int to, Scope *pScope, TempTable *tt);
+static void jvmLoadOperand(CompilerContext *ctx, const char *opStr, enumTipo1 targetType, jvmHashTable **pHT, Scope *pScope, const TempTable *tt);
+static void jvmLoadAsBool(CompilerContext *ctx, const char *opStr, jvmHashTable **pHT, Scope *pScope, const TempTable *tt);
+static void jvmStoreDest(CompilerContext *ctx, const char *dstName, enumTipo1 valueType, Scope *pScope, TempTable *tt);
+static void jvmEmitArrayIndexFromByteOffset(CompilerContext *ctx, const char *offStr, enumTipo1 elemType, jvmHashTable **pHT, Scope *pScope, const TempTable *tt);
+static void MakeBytecodeFromTAC(CompilerContext *ctx, const TACList *tac, int from, int to, jvmHashTable **pHT, Scope *pScope, JvmSeg *seg);
+static void jvmAddMethodRec(CompilerContext *ctx, JvmUnit *unit, U2 nameIdx, U2 descIdx);
+static void segConsider(CompilerContext *ctx, Scope *pScope, JvmSeg *seg, const char *name);
+static void jvmGenSegment(CompilerContext *ctx, JvmUnit *unit, jvmHashTable **pHT, const TACList *tac, int from, int to, Scope *pScope, const FuncDef *fd, U2 nameIdx, U2 descIdx);
+static void jvmWriteU2(CompilerContext *ctx, FILE *fp, U2 v);
+static void jvmWriteU4(CompilerContext *ctx, FILE *fp, U4 v);
+static void jvmWriteMethodRec(CompilerContext *ctx, FILE *fp, const MethodRec *m, U2 access);
+static void jvmWriteClassBody(CompilerContext *ctx, FILE *fp, const JvmUnit *unit);
+static void jvmUnitFree(JvmUnit *unit);
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 static void jvmUpdateStack(CompilerContext *ctx, int delta)
 {
@@ -896,86 +1032,6 @@ void MakeBytecodeDeclInitMain(CompilerContext *ctx, jvmHashTable **pHT, Scope *p
 /* ---------------- Translation TAC -> Bytecode JVM ---------------- */
 
 /* ---------------- Functions, globals, and segments (phase 3) ---------------- */
-
-enum { VK_LOCAL = 0, VK_STATIC, VK_REF };
-
-typedef struct {
-	int kind;            /* VK_LOCAL: local slot; VK_STATIC: static field; VK_REF: single-element array in slot */
-	int slot;
-	enumTipo1 type1;     /* scalar type or element type if isArray */
-	int isArray;
-	const char *name;
-} VarRef;
-
-typedef struct {
-	char *name;
-	char *desc;
-	U2 nameIdx;
-	U2 descIdx;
-} FieldRec;
-
-typedef struct {
-	char *name;
-	char *desc;
-	U2 nameIdx;
-	U2 descIdx;
-	U1 *code;
-	int codeLen;
-	U2 maxStack;
-	U2 maxLocals;
-} MethodRec;
-
-typedef struct {
-	FieldRec *fields;
-	int nFields, capFields;
-	MethodRec *methods;
-	int nMethods, capMethods;
-	int funcMode;        /* program contains functions: globals = static fields */
-} JvmUnit;
-
-typedef struct {
-	char *name;
-	int kind;
-	int slot;
-	enumTipo1 type1;
-	int isArray;
-	int isParam;
-} SegVar;
-
-typedef struct JvmSeg {
-	SegVar *vars;
-	int n, cap;
-	int nextSlot;
-	int funcMode;
-	int isVoid;
-	enumTipo1 retType;
-	JvmUnit *unit;
-	jvmHashTable **pHT;
-} JvmSeg;
-
-typedef struct {
-	char *name;
-	enumTipo1 type1;
-	int slot;
-} TempSlot;
-
-typedef struct {
-	TempSlot *items;
-	int count;
-	int capacity;
-	JvmSeg *seg;
-} TempTable;
-
-typedef struct {
-	char *name;
-	int offset;
-} LabelPos;
-
-typedef struct {
-	int instrPos;
-	int operandPos;
-	char *labelName;
-} JumpFixup;
 
 static void tempTableInit(CompilerContext *ctx, TempTable *tt)
 {

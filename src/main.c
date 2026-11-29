@@ -57,7 +57,14 @@ atom:	'(' expr ')'
 		| number
 */
 
+static void interpInitGlobalScope(CompilerContext *ctx);
+static void interpEnterBlock(CompilerContext *ctx, nodeType *blockNode);
+static void interpExitBlock(CompilerContext *ctx, nodeType *blockNode);
+static int isFreshString(const nodeType *n);
+static void interpDiscard(CompilerContext *ctx, nodeType *p);
+static Valore interpCall(CompilerContext *ctx, nodeType *p);
 
+// ---------------------------------------------------------------------
 
 char convertToBoolean(CompilerContext *ctx, enumTipo1 t1, Valore value)
 {

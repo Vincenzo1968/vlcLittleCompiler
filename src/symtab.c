@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -33,6 +33,9 @@ along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
 
 #include "context.h"
 #include "symtab.h"
+
+static int htIndexOf(const char *Key);
+static int uniqueNameInUse(Scope *pScope, const char *cand);
 
 // -------------------------- HashTable -----------------------------------------
 

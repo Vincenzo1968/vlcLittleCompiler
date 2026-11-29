@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #ifndef MYPARSER_H

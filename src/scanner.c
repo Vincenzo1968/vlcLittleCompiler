@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -34,6 +34,10 @@ along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
 #include "scanner.h"
 #include "include.h"
 #define printf diag_printf
+
+static int tokenOwnsString(CompilerContext *ctx, TokenTypeEnum t);
+
+// ---------------------------------------------------------------------
 
 int GetDepth(CompilerContext *ctx)
 {

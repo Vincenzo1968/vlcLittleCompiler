@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -122,6 +122,32 @@ expr4      : T_INT_LITERAL
            | T_ID { '[' expr ']' }
            ;
 */
+
+static int allocArrayDefWrapper(CompilerContext *ctx, const HashTable *pHT, Valore *pOutVal);
+static void freeArrayDefWrapper(CompilerContext *ctx, Valore *pVal);
+static void popArrayIndexNodes(CompilerContext *ctx, int count);
+static int isStmtStart(CompilerContext *ctx, int t);
+static int expectStmtSemicolon(CompilerContext *ctx);
+static int expectCondRParen(CompilerContext *ctx);
+static int ParseInner(CompilerContext *ctx, char *szFileName, nodeType **pTree, int genTAC, int genJVM, LineMap **pMap);
+static int argCompat(enumTipo1 param, enumTipo1 arg);
+static int funcParseError(CompilerContext *ctx, const char *msg);
+static int parseFuncHeader(CompilerContext *ctx, char *name, size_t nameSize, int *pIsVoid, enumTipo1 *pRet, int *pLine, FuncParam **pParams, int *pCount);
+static int parseFuncPrototype(CompilerContext *ctx);
+static int parseFuncDefinition(CompilerContext *ctx);
+static int parseCall(CompilerContext *ctx);
+static void checkAllFunctionsDefined(CompilerContext *ctx);
+static void reset_var_value(CompilerContext *ctx, Valore *val, enumTipo1 tipo);
+static int interpBeginBlockRecord(CompilerContext *ctx);
+static void interpEndBlockRecord(CompilerContext *ctx, int prevBlockId);
+static void interpRecordDecl(CompilerContext *ctx, const char *name, enumTipo0 t0, enumTipo1 t1, enumTipo2 t2, Valore val, char bInizializzato);
+static void addDeclInitNode(CompilerContext *ctx, const char *name, enumTipo1 t1, Valore value);
+static void attachDeclInits(CompilerContext *ctx, int startIdx);
+static int parse_var_item(CompilerContext *ctx);
+static void cleanupArrayExprError(CompilerContext *ctx, int currArrayIndex, Valore *val, nodeType *pNode);
+static void freeCurrConstString(CompilerContext *ctx);
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------
 
 /* Helper to create a wrapper copy of ArrayDef for an AST node */
 static int allocArrayDefWrapper(CompilerContext *ctx, const HashTable *pHT, Valore *pOutVal)

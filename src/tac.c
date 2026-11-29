@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -31,6 +31,106 @@ along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include "context.h"
 #include "tac.h"
+
+typedef struct {
+    int start;
+    int end;
+    int *preds;
+    int numPreds;
+    int capPreds;
+    int *succs;
+    int numSuccs;
+    int capSuccs;
+    int reachable;
+} BasicBlock;
+
+typedef struct {
+    BasicBlock *blocks;
+    int numBlocks;
+} CFG;
+
+typedef struct {
+    char *var;
+    char *val;
+} CopyEntry;
+
+typedef struct {
+    CopyEntry *items;
+    int count;
+    int capacity;
+} CopyEnv;
+
+typedef enum {
+    LAT_UNDEF = 0,
+    LAT_CONST = 1,
+    LAT_NAC   = 2
+} LatKind;
+
+typedef struct {
+    LatKind kind;
+    char lit[64];
+} ConstVal;
+
+typedef struct {
+    TACOp op;
+    char *arg1;
+    char *arg2;
+    char *holder;
+} ExprEntry;
+
+static int isZeroConst(CompilerContext *ctx, nodeType *n);
+static int isOneConst(CompilerContext *ctx, nodeType *n);
+static int astHasCall(const nodeType *n);
+static int typeByteSize(CompilerContext *ctx, enumTipo1 t1);
+static void envClear(CompilerContext *ctx, CopyEnv *env);
+static void envFree(CompilerContext *ctx, CopyEnv *env);
+static void envSet(CompilerContext *ctx, CopyEnv *env, const char *var, const char *val);
+static int isNumericLit(CompilerContext *ctx, const char *s, double *outVal, int *isInt);
+static int isBoolLit(CompilerContext *ctx, const char *s, int *outBool);
+static int tacIsEscaping(CompilerContext *ctx, const char *name);
+static int countUses(CompilerContext *ctx, const TACList *tac, const char *name);
+static int countLabelRefs(CompilerContext *ctx, const TACList *tac, const char *label);
+static void tacPrintOperand(const char *s);
+static int tacHasCall(const TACList *t);
+static void tacOptimizeSegment(CompilerContext *ctx, TACList *seg, int optLevel, int hasRef, int hasArr);
+static void tacAppendMove(CompilerContext *ctx, TACList *dst, TACList *src);
+static void tacEmitFunctions(CompilerContext *ctx, TACList *tac, Scope *pScope, int optLevel);
+static void tacCompact(CompilerContext *ctx, TACList *tac);
+static void addIntUnique(CompilerContext *ctx, int **arr, int *count, int *cap, int val);
+static void cfgAddEdge(CompilerContext *ctx, CFG *cfg, int from, int to);
+static int cfgFindBlockByLabel(CompilerContext *ctx, const TACList *tac, const CFG *cfg, const char *label);
+static void cfgBuild(CompilerContext *ctx, const TACList *tac, CFG *cfg);
+static void cfgFree(CompilerContext *ctx, CFG *cfg);
+static void cfgMarkReachableDFS(CompilerContext *ctx, CFG *cfg, int b);
+static int cfgEliminateUnreachable(CompilerContext *ctx, TACList *tac, CFG *cfg);
+static int isPureExprOp(CompilerContext *ctx, TACOp op);
+static int isCommutativeOp(CompilerContext *ctx, TACOp op);
+static void canonicalArgs(CompilerContext *ctx, TACOp op, const char *a1, const char *a2, const char **o1, const char **o2);
+static int strOptEq(CompilerContext *ctx, const char *a, const char *b);
+static int isScalarWriteOp(CompilerContext *ctx, TACOp op);
+static void cseSimulateBlock(CompilerContext *ctx, const TACList *tac, const CFG *cfg, int b, const ExprEntry *exprs, int numExprs, const unsigned char *inSet, unsigned char *outSet);
+static int cfgGlobalCSE(CompilerContext *ctx, TACList *tac, const CFG *cfg);
+static int isLiteralStr(CompilerContext *ctx, const char *s);
+static int findOrAddVar(CompilerContext *ctx, char ***vars, int *numVars, int *capVars, const char *name, int allowAdd);
+static void cfgComputeLiveness(CompilerContext *ctx, const TACList *tac, const CFG *cfg, char ***outVars, int *outNumVars, unsigned char **outInSets, unsigned char **outOutSets);
+static int cfgGlobalLivenessDCE(CompilerContext *ctx, TACList *tac, const CFG *cfg);
+static int constValEqual(const ConstVal *a, const ConstVal *b);
+static ConstVal constValMeet(CompilerContext *ctx, ConstVal a, ConstVal b);
+static ConstVal resolveOperandConst(CompilerContext *ctx, const char *s, const ConstVal *state, char *const *vars, int numVars);
+static ConstVal evalInstrConst(CompilerContext *ctx, const TACInstr *in, const ConstVal *state, char *const *vars, int numVars);
+static void constPropSimulateBlock(CompilerContext *ctx, const TACList *tac, const CFG *cfg, int b, char *const *vars, int numVars, const ConstVal *inState, ConstVal *outState);
+static int cfgGlobalConstProp(CompilerContext *ctx, TACList *tac, const CFG *cfg);
+static int tacStrengthReduction(CompilerContext *ctx, TACList *tac);
+static int cfgJumpThreading(CompilerContext *ctx, TACList *tac, const CFG *cfg);
+static void tacInsertInstructions(CompilerContext *ctx, TACList *tac, int pos, const TACInstr *ins, int insCount);
+static int cfgLICM(CompilerContext *ctx, TACList *tac, const CFG *cfg);
+static void tacCloneList(CompilerContext *ctx, const TACList *src, TACList *dst);
+static void tacSwapLists(CompilerContext *ctx, TACList *a, TACList *b);
+static int evalScalarInstr(CompilerContext *ctx, const TACInstr *in, CopyEnv *env, char *outBuf, size_t outSize);
+static int tacTryUnrollFirstLoop(CompilerContext *ctx, TACList *tac);
+static int tacLinearIVSR(CompilerContext *ctx, TACList *tac);
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 static char *tacStrdup(CompilerContext *ctx, const char *s)
 {
@@ -535,43 +635,9 @@ static char *emitTAC(CompilerContext *ctx, TACList *tac, Scope *pScope, nodeType
     return NULL;
 }
 
-typedef struct {
-    int start;
-    int end;
-    int *preds;
-    int numPreds;
-    int capPreds;
-    int *succs;
-    int numSuccs;
-    int capSuccs;
-    int reachable;
-} BasicBlock;
-
-typedef struct {
-    BasicBlock *blocks;
-    int numBlocks;
-} CFG;
-
-static void tacCompact(CompilerContext *ctx, TACList *tac);
-static void cfgBuild(CompilerContext *ctx, const TACList *tac, CFG *cfg);
-static void cfgFree(CompilerContext *ctx, CFG *cfg);
-static int cfgEliminateUnreachable(CompilerContext *ctx, TACList *tac, CFG *cfg);
-static int cfgGlobalLivenessDCE(CompilerContext *ctx, TACList *tac, const CFG *cfg);
-
 /* =========================================================================
  * STEP 3: -O1 Optimizer on TACList
  * ========================================================================= */
-
-typedef struct {
-    char *var;
-    char *val;
-} CopyEntry;
-
-typedef struct {
-    CopyEntry *items;
-    int count;
-    int capacity;
-} CopyEnv;
 
 static void envClear(CompilerContext *ctx, CopyEnv *env)
 {
@@ -1276,13 +1342,6 @@ static int cfgEliminateUnreachable(CompilerContext *ctx, TACList *tac, CFG *cfg)
 
 /* --- Common Subexpression Elimination (Global Available Expressions) --- */
 
-typedef struct {
-    TACOp op;
-    char *arg1;
-    char *arg2;
-    char *holder;
-} ExprEntry;
-
 static int isPureExprOp(CompilerContext *ctx, TACOp op)
 {
 	(void)ctx;
@@ -1737,17 +1796,6 @@ static int cfgGlobalLivenessDCE(CompilerContext *ctx, TACList *tac, const CFG *c
 }
 
 /* --- Global Constant Propagation (CFG dataflow for -O2) --- */
-
-typedef enum {
-    LAT_UNDEF = 0,
-    LAT_CONST = 1,
-    LAT_NAC   = 2
-} LatKind;
-
-typedef struct {
-    LatKind kind;
-    char lit[64];
-} ConstVal;
 
 static int constValEqual(const ConstVal *a, const ConstVal *b)
 {

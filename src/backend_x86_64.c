@@ -17,7 +17,7 @@ MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
 GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with mypdfsearch. If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
 #define _POSIX_C_SOURCE 200809L
@@ -37,6 +37,31 @@ typedef struct {
     int count;
     int capacity;
 } StrConstTable;
+
+static bool is_string_literal(const char *str);
+static void emit_nasm_string_def(FILE *out, const char *label, const char *raw);
+static const char* get_real_const_label(CompilerContext *ctx, double val);
+static int get_var_offset(const char *name, enumTipo1 type, VarTable *vt);
+static void add_global(GlobalTable *gt, const char *name, enumTipo1 type, int bytes);
+static int element_size(enumTipo1 t);
+static void register_array(CompilerContext *ctx, Scope *pScope, const char *name, VarTable *vt);
+static bool is_bool_literal(const char *str);
+static bool is_numeric_constant(const char *str);
+static long long const_ivalue(const char *str);
+static enumTipo1 operand_type(const char *s, VarTable *vt, enumTipo1 dflt);
+static void register_operand(CompilerContext *ctx, Scope *pScope, const char *name, enumTipo1 dflt, VarTable *vt);
+static void mem_ref(FILE *out, VarTable *vt, const char *name, enumTipo1 type, char *buf, size_t n);
+static void array_base(FILE *out, VarTable *vt, const char *name, const char *reg);
+static void var_address(FILE *out, VarTable *vt, const char *name, enumTipo1 type, const char *reg);
+static void emit_string_default(FILE *out, VarTable *vt);
+static void emit_load_operand(CompilerContext *ctx, FILE *out, const char *operand, enumTipo1 type, VarTable *vt, StrConstTable *st);
+static void emit_load_real(CompilerContext *ctx, FILE *out, const char *operand, VarTable *vt, int reg);
+static void emit_load_int_reg(FILE *out, const char *operand, VarTable *vt, const char *reg);
+static void emit_load_as(CompilerContext *ctx, FILE *out, const char *operand, enumTipo1 dest, VarTable *vt, StrConstTable *st);
+static void emit_store_operand(FILE *out, const char *dest, enumTipo1 type, VarTable *vt);
+static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start, int end, Scope *pScope, StrConstTable *st_, GlobalTable *gt, const FuncDef *fd);
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 static bool is_string_literal(const char *str)
 {

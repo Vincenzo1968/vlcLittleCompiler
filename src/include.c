@@ -1,32 +1,36 @@
-/*    Copyright (C) 2026 Vincenzo Lo Cicero
+/*
+Copyright (C) 2026 Vincenzo Lo Cicero
+
+Author: Vincenzo Lo Cicero.
+e-mail: vincenzolocicero68@gmail.com
 
 This file is part of vlcLittleCompiler.
 
-This program is free software: you can redistribute it and/or modify
+vlcLittleCompiler is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
 the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+(at your option) any side version.
 
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
+vlcLittleCompiler is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty
+MERCHANTABILITY or FITNESS FOR PARTICULAR PURPOSE. See the
+GNU General Public License for details.
 
 You should have received a copy of the GNU General Public License
-along with this program.  If not, see <http://www.gnu.org/licenses/>.
+along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
-
 
 #define _POSIX_C_SOURCE 200809L
 
 /*
  * Inclusion of multiple source files.
  *
- * Una riga  #include "percorso"  viene sostituita dal contenuto del file indicato (percorso relativo
- * alla directory del file che contiene la direttiva). Un file gia' incluso viene ignorato (come con un
- * include guard); a circular inclusion is an error. Per ogni riga del testo espanso si conserva il
- * file e la riga originali, cosi' i messaggi diagnostici (stampati con diag_printf) indicano il file giusto.
- */
+ * An #include "path" line is replaced by the contents of the specified file (the path is relative
+ * to the directory of the file containing the directive). A file that has already been included is ignored (similar to an
+ * include guard); a circular inclusion is an error. For every line of the expanded text, the original
+ * file and line number are preserved, ensuring that diagnostic messages (printed via diag_printf)
+ * point to the correct file.
+*/
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +59,15 @@ typedef struct {
 	int nactive;
 	int usedInclude;
 } Inc;
+
+static void outAdd(Out *o, const char *p, size_t len);
+static int mapAddFile(Inc *st, const char *name);
+static int mapAddLine(Inc *st, int fileIdx, int line);
+static int parseDirective(const char *line, size_t len, char *name, size_t nameSize);
+static int includeFile(Inc *st, const char *fromDisplay, int fromLine, const char *name, int depth);
+static int expandText(Inc *st, const char *text, const char *display, const char *canon, int depth);
+
+// --------------------------------------------------------------------------------------------------
 
 static void outAdd(Out *o, const char *p, size_t len)
 {
