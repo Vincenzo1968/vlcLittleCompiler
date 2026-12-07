@@ -31,7 +31,7 @@ jobs:
         run: make check VERBOSE=1
 
   windows-native:
-    name: Windows Native (MSYS2 / MinGW64)
+    name: Windows Native (MSYS2 / UCRT64)
     runs-on: windows-latest
     defaults:
       run:
@@ -42,14 +42,14 @@ jobs:
       - name: Setup MSYS2
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             autoconf
             automake
             make
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-nasm
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-nasm
 
       - name: Configure and Build
         run: |

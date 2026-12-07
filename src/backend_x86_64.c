@@ -882,7 +882,11 @@ void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const cha
        but real constants and global variables are discovered while the instructions are being translated. */
     char *textBuf = NULL;
     size_t textLen = 0;
+#ifdef _WIN32
+    FILE *out = tmpfile();
+#else
     FILE *out = open_memstream(&textBuf, &textLen);
+#endif
     if (!out) {
         printf("Error: out of memory.\n");
         fclose(fp);
@@ -915,7 +919,20 @@ void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const cha
     }
 
     if (!isWin64) fprintf(out, "section .note.GNU-stack noalloc noexec nowrite progbits\n");
+#ifdef _WIN32
+    fflush(out);
+    long sz = ftell(out);
+    textLen = (sz > 0) ? (size_t)sz : 0;
+    textBuf = (char *)malloc(textLen + 1);
+    if (textBuf) {
+        rewind(out);
+        if (textLen > 0) textLen = fread(textBuf, 1, textLen, out);
+        textBuf[textLen] = '\0';
+    }
     fclose(out);
+#else
+    fclose(out);
+#endif
 
     /* Header and data sections */
     fprintf(fp, "global main\n");
