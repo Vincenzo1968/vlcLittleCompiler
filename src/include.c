@@ -37,6 +37,11 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #include <string.h>
 #include <stdarg.h>
 #include <limits.h>
+#ifdef _WIN32
+#include <stdlib.h>
+#define realpath(N, R) _fullpath((R), (N), PATH_MAX)
+#endif
+
 #include <ctype.h>
 
 #include "include.h"
