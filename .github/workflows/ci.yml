@@ -1,0 +1,67 @@
+name: Build and Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux-and-wine:
+    name: Ubuntu (Linux asm + Win64 via Wine)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake gcc nasm mingw-w64 wine64
+
+      - name: Initialize Wine64 prefix
+        run: WINEARCH=win64 WINEDEBUG=-all wineboot --init
+
+      - name: Configure and Build
+        run: |
+          autoreconf -i
+          ./configure
+          make -j$(nproc)
+
+      - name: Run Test Suite
+        run: make check VERBOSE=1
+
+  windows-native:
+    name: Windows Native (MSYS2 / MinGW64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup MSYS2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            autoconf
+            automake
+            make
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-nasm
+
+      - name: Configure and Build
+        run: |
+          autoreconf -i
+          ./configure
+          make -j$(nproc)
+
+      - name: Verify Win64 Assembly Output on Native Windows
+        run: |
+          ./src/vlcLittleCompiler.exe prg_test/test_func_adv.prg win64 -O3
+          nasm -f win64 prg_test/test_func_adv.asm -o prg_test/test_func_adv.obj
+          gcc prg_test/test_func_adv.obj -o prg_test/test_func_adv.exe
+          EXP=$(./src/vlcLittleCompiler.exe prg_test/test_func_adv.prg | tr -s ' \r\n\t' ' ' | sed 's/^ //; s/ $//')
+          GOT=$(./prg_test/test_func_adv.exe | tr -s ' \r\n\t' ' ' | sed 's/^ //; s/ $//')
+          [ "$EXP" = "$GOT" ]

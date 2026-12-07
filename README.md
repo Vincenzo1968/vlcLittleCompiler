@@ -1,5 +1,6 @@
 # vlcLittleCompiler
 
+[![Build and Test](https://github.com)](https://github.com)
 [![Release](https://shields.io)](https://github.com)
 [![License: GPL v3](https://shields.io)](https://gnu.org)
 ![Language: C99](https://shields.io)
