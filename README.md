@@ -314,7 +314,7 @@ x86_64-w64-mingw32-gcc prg_test/test_gcp.obj -o prg_test/test_gcp.exe
 wine64 prg_test/test_gcp.exe
 ```
 
-> **Note:** The Windows x86_64 (`win64`) backend has been tested exclusively on **Ubuntu 24.04.5 LTS** using **NASM**, **MinGW-w64** (`x86_64-w64-mingw32-gcc`), and **Wine 9.0**. Feedback from anyone testing the generated `.asm` / `.exe` binaries on a native Windows environment is very welcome!
+> **Note:** The Windows x86_64 (`win64`) backend is continuously tested both under **Wine 9.0** on Ubuntu 24.04.5 LTS and natively on **Windows** (`windows-latest` via MSYS2/UCRT64 in GitHub Actions CI). Feedback from users testing on local Windows setups is still very welcome!
 ### 4. Syntax & Semantic Error Reporting
 
 The parser handles diagnostics by line and column and recovers from errors without generating cascading false positives.
