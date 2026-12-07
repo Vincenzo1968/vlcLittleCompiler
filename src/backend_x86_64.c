@@ -59,7 +59,7 @@ static void emit_load_real(CompilerContext *ctx, FILE *out, const char *operand,
 static void emit_load_int_reg(FILE *out, const char *operand, VarTable *vt, const char *reg);
 static void emit_load_as(CompilerContext *ctx, FILE *out, const char *operand, enumTipo1 dest, VarTable *vt, StrConstTable *st);
 static void emit_store_operand(FILE *out, const char *dest, enumTipo1 type, VarTable *vt);
-static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start, int end, Scope *pScope, StrConstTable *st_, GlobalTable *gt, const FuncDef *fd);
+static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start, int end, Scope *pScope, StrConstTable *st_, GlobalTable *gt, const FuncDef *fd, int isWin64);
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -421,7 +421,7 @@ static void emit_store_operand(FILE *out, const char *dest, enumTipo1 type, VarT
    Calling convention: arguments pushed in order (the first one first, 8 bytes
    each), with the caller responsible for removing them; result in rax (xmm0 if real). */
 static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start, int end, Scope *pScope,
-                        StrConstTable *st_, GlobalTable *gt, const FuncDef *fd)
+                        StrConstTable *st_, GlobalTable *gt, const FuncDef *fd, int isWin64)
 {
     VarTable vt;
     StrConstTable st = *st_;   /* working copy, written back to st_ at the end */
@@ -435,7 +435,7 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
     if (fd) {
         for (int k = 0; k < fd->nparams; k++) {
             const FuncParam *fp = &fd->params[k];
-            int off = 16 + 8 * (fd->nparams - 1 - k);
+            int off = (isWin64 ? 48 : 16) + 8 * (fd->nparams - 1 - k);
             new_slot(&vt, fp->uniqueName ? fp->uniqueName : fp->name, fp->t1, off,
                      fp->t0 == T_ARRAY ? SLOT_ARRPARAM : (fp->isRef ? SLOT_REFPARAM : SLOT_FRAME));
         }
@@ -518,11 +518,14 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
     fprintf(out, "    mov rbp, rsp\n");
     fprintf(out, "    sub rsp, %d  ; Allocazione stack frame\n\n", frame_size);
 
+    if (isWin64) fprintf(out, "    push rdi\n");
     fprintf(out, "    ; Inizializza lo stack frame a zero\n");
     fprintf(out, "    mov rcx, %d\n", frame_size / 8);
     fprintf(out, "    xor rax, rax\n");
     fprintf(out, "    lea rdi, [rbp - %d]\n", frame_size);
-    fprintf(out, "    rep stosq\n\n");
+    fprintf(out, "    rep stosq\n");
+    if (isWin64) fprintf(out, "    pop rdi\n");
+    fprintf(out, "\n");
 
     /* PASS 4: translation of TAC instructions */
     for (int i = start; i < end; i++)
@@ -611,21 +614,25 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
                     fprintf(out, "    mov [rbp + %d], rax\n", oa);
                     emit_load_operand(ctx, out, in->arg2, T_STRING, &vt, &st);
                     fprintf(out, "    mov [rbp + %d], rax\n", ob);
-                    fprintf(out, "    mov rdi, [rbp + %d]\n", oa);
+                    const char *a1 = isWin64 ? "rcx" : "rdi";
+                    const char *a2 = isWin64 ? "rdx" : "rsi";
+                    if (isWin64) fprintf(out, "    sub rsp, 32\n");
+                    fprintf(out, "    mov %s, [rbp + %d]\n", a1, oa);
                     fprintf(out, "    call strlen\n");
                     fprintf(out, "    mov [rbp + %d], rax\n", orr);
-                    fprintf(out, "    mov rdi, [rbp + %d]\n", ob);
+                    fprintf(out, "    mov %s, [rbp + %d]\n", a1, ob);
                     fprintf(out, "    call strlen\n");
                     fprintf(out, "    add rax, [rbp + %d]\n", orr);
-                    fprintf(out, "    lea rdi, [rax + 1]\n");
+                    fprintf(out, "    lea %s, [rax + 1]\n", a1);
                     fprintf(out, "    call malloc\n");
                     fprintf(out, "    mov [rbp + %d], rax\n", orr);
-                    fprintf(out, "    mov rdi, rax\n");
-                    fprintf(out, "    mov rsi, [rbp + %d]\n", oa);
+                    fprintf(out, "    mov %s, rax\n", a1);
+                    fprintf(out, "    mov %s, [rbp + %d]\n", a2, oa);
                     fprintf(out, "    call strcpy\n");
-                    fprintf(out, "    mov rdi, [rbp + %d]\n", orr);
-                    fprintf(out, "    mov rsi, [rbp + %d]\n", ob);
+                    fprintf(out, "    mov %s, [rbp + %d]\n", a1, orr);
+                    fprintf(out, "    mov %s, [rbp + %d]\n", a2, ob);
                     fprintf(out, "    call strcat\n");
+                    if (isWin64) fprintf(out, "    add rsp, 32\n");
                     fprintf(out, "    mov rax, [rbp + %d]\n", orr);
                 }
                 else if (in->type1 == T_REAL)
@@ -658,34 +665,41 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
                 if (in->type1 == T_INTEGER || in->type1 == T_BOOLEAN)
                 {
                     emit_load_operand(ctx, out, in->arg1, in->type1, &vt, &st);
-                    fprintf(out, "    mov rdi, fmt_int\n");
-                    fprintf(out, "    mov rsi, rax\n");
-                    fprintf(out, "    mov rax, 0\n");
-                    fprintf(out, "    call printf\n");
+                    if (isWin64) {
+                        fprintf(out, "    lea rcx, [rel fmt_int]\n    mov rdx, rax\n    sub rsp, 32\n    call printf\n    add rsp, 32\n");
+                    } else {
+                        fprintf(out, "    mov rdi, fmt_int\n    mov rsi, rax\n    mov rax, 0\n    call printf\n");
+                    }
                 }
                 else if (in->type1 == T_REAL)
                 {
                     emit_load_operand(ctx, out, in->arg1, in->type1, &vt, &st);
-                    fprintf(out, "    mov rdi, fmt_real\n");
-                    fprintf(out, "    mov rax, 1\n");
-                    fprintf(out, "    call printf\n");
+                    if (isWin64) {
+                        fprintf(out, "    lea rcx, [rel fmt_real]\n    movapd xmm1, xmm0\n    movq rdx, xmm0\n    sub rsp, 32\n    call printf\n    add rsp, 32\n");
+                    } else {
+                        fprintf(out, "    mov rdi, fmt_real\n    mov rax, 1\n    call printf\n");
+                    }
                 }
                 else if (in->type1 == T_STRING)
                 {
                     emit_load_operand(ctx, out, in->arg1, in->type1, &vt, &st);
-                    fprintf(out, "    mov rdi, fmt_str\n");
-                    fprintf(out, "    mov rsi, rax\n");
-                    fprintf(out, "    mov rax, 0\n");
-                    fprintf(out, "    call printf\n");
+                    if (isWin64) {
+                        fprintf(out, "    lea rcx, [rel fmt_str]\n    mov rdx, rax\n    sub rsp, 32\n    call printf\n    add rsp, 32\n");
+                    } else {
+                        fprintf(out, "    mov rdi, fmt_str\n    mov rsi, rax\n    mov rax, 0\n    call printf\n");
+                    }
                 }
                 break;
             }
             case TAC_READ:
             {
-                var_address(out, &vt, in->res, in->type1, "rsi");
-                fprintf(out, "    mov rdi, %s\n", in->type1 == T_REAL ? "fmt_scan_real" : "fmt_scan_int");
-                fprintf(out, "    mov rax, 0\n");
-                fprintf(out, "    call scanf\n");
+                if (isWin64) {
+                    var_address(out, &vt, in->res, in->type1, "rdx");
+                    fprintf(out, "    lea rcx, [rel %s]\n    sub rsp, 32\n    call scanf\n    add rsp, 32\n", in->type1 == T_REAL ? "fmt_scan_real" : "fmt_scan_int");
+                } else {
+                    var_address(out, &vt, in->res, in->type1, "rsi");
+                    fprintf(out, "    mov rdi, %s\n    mov rax, 0\n    call scanf\n", in->type1 == T_REAL ? "fmt_scan_real" : "fmt_scan_int");
+                }
                 break;
             }
             case TAC_LOAD_IDX:
@@ -811,7 +825,9 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
                     }
                     fprintf(out, "    push rax\n");
                 }
+                if (isWin64) fprintf(out, "    sub rsp, 32\n");
                 fprintf(out, "    call f_%s\n", in->arg1);
+                if (isWin64) fprintf(out, "    add rsp, 32\n");
                 if (n + pad > 0) fprintf(out, "    add rsp, %d\n", 8 * (n + pad));
                 if (in->res)
                     emit_store_operand(out, in->res, in->type1, &vt);
@@ -846,7 +862,7 @@ static void gen_segment(CompilerContext *ctx, FILE *out, TACList *tac, int start
     free(vt.items);
 }
 
-void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const char *outputFileName)
+void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const char *outputFileName, int isWin64)
 {
     FILE *fp = fopen(outputFileName, "w");
     if (!fp) {
@@ -883,7 +899,7 @@ void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const cha
             break;
         }
     }
-    gen_segment(ctx, out, tac, 0, mainEnd, pScope, &st, &gt, NULL);
+    gen_segment(ctx, out, tac, 0, mainEnd, pScope, &st, &gt, NULL, isWin64);
 
     for (int i = mainEnd + 1; i < tac->count; i++) {
         const TACInstr *in = &tac->items[i];
@@ -893,12 +909,12 @@ void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const cha
                 j++;
             int fi = funcFind(ctx, in->res);
             if (fi >= 0)
-                gen_segment(ctx, out, tac, i + 1, j, pScope, &st, &gt, &ctx->funcs[fi]);
+                gen_segment(ctx, out, tac, i + 1, j, pScope, &st, &gt, &ctx->funcs[fi], isWin64);
             i = j;
         }
     }
 
-    fprintf(out, "section .note.GNU-stack noalloc noexec nowrite progbits\n");
+    if (!isWin64) fprintf(out, "section .note.GNU-stack noalloc noexec nowrite progbits\n");
     fclose(out);
 
     /* Header and data sections */

@@ -73,6 +73,6 @@ typedef struct {
  *   nasm -f elf64 output.asm -o output.o
  *   gcc -no-pie -o executable output.o
  */
-void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const char *outputFileName);
+void x86_64Generate(CompilerContext *ctx, TACList *tac, Scope *pScope, const char *outputFileName, int isWin64);
 
 #endif // BACKEND_X86_64_H

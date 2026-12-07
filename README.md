@@ -1,6 +1,6 @@
 # vlcLittleCompiler
 
-An educational compiler written in ANSI/C99 featuring a recursive descent parser, an optimizing Three-Address Code (TAC) intermediate representation (`-O0` through `-O3`), an AST interpreter, and dual backends: native JVM bytecode (`.class`) and x86_64 assembly (NASM syntax) for Linux, both driven by the optimized TAC.
+An educational compiler written in ANSI/C99 featuring a recursive descent parser, an optimizing Three-Address Code (TAC) intermediate representation (`-O0` through `-O3`), an AST interpreter, and dual backends: native JVM bytecode (`.class`) and x86_64 assembly (NASM syntax) for Linux and Windows, both driven by the optimized TAC.
 
 ## Features
 
@@ -18,7 +18,7 @@ An educational compiler written in ANSI/C99 featuring a recursive descent parser
 - **JVM Bytecode Backend (`jvm.c`):**
   - Directly translates optimized TAC into Java `.class` files (Java 6) with zero external dependencies, supporting static methods, global variables, array wrappers for `ref` parameters, I/O, and string concatenation.
 - **x86_64 Assembly Backend (`backend_x86_64.c`):**
-  - Generates NASM assembly for Linux x86_64 adhering to the System V AMD64 ABI, supporting functions, arrays, arithmetic, logic, and I/O.
+  - Generates NASM assembly for Linux x86_64 (System V AMD64 ABI) and Windows x86_64 (`win64`, Microsoft x64 calling convention), supporting functions, arrays, arithmetic, logic, and I/O.
 
 ## Language Grammar (EBNF)
 
@@ -296,6 +296,19 @@ gcc -no-pie -o prg_test/test_gcp_exec prg_test/test_gcp.o
 ```text
 10
 ```
+
+#### 3.6 Compile to x86_64 Assembly and Run (Windows / Wine)
+
+The `win64` target generates NASM-syntax assembly adhering to the Microsoft x64 calling convention (`-O0`..`-O3`):
+
+```bash
+src/vlcLittleCompiler prg_test/test_gcp.prg win64 -O3
+nasm -f win64 prg_test/test_gcp.asm -o prg_test/test_gcp.obj
+x86_64-w64-mingw32-gcc prg_test/test_gcp.obj -o prg_test/test_gcp.exe
+wine64 prg_test/test_gcp.exe
+```
+
+> **Note:** The Windows x86_64 (`win64`) backend has been tested exclusively on **Ubuntu 24.04.5 LTS** using **NASM**, **MinGW-w64** (`x86_64-w64-mingw32-gcc`), and **Wine 9.0**. Feedback from anyone testing the generated `.asm` / `.exe` binaries on a native Windows environment is very welcome!
 ### 4. Syntax & Semantic Error Reporting
 
 The parser handles diagnostics by line and column and recovers from errors without generating cascading false positives.

@@ -1338,6 +1338,7 @@ int main(int argc, char **argv)
 	int genTAC = 0;
 	int genJVM = 0;
 	int gen_x86_64 = 0;
+	int gen_win64 = 0;
 	
 	int i;
 	int optLevel = -1;
@@ -1364,6 +1365,8 @@ int main(int argc, char **argv)
 			genJVM = 1;
 		else if (strcmp(argv[i], "asm") == 0)
 			gen_x86_64 = 1;
+		else if (strcmp(argv[i], "win64") == 0)
+			gen_win64 = 1;
 		else if (strcmp(argv[i], "-O0") == 0)
 			optLevel = 0;
 		else if (strcmp(argv[i], "-O1") == 0)
@@ -1375,7 +1378,7 @@ int main(int argc, char **argv)
 	}
 
 	if (optLevel < 0)
-		optLevel = ( genJVM | gen_x86_64 ) ? 3 : 0;
+		optLevel = ( genJVM | gen_x86_64 | gen_win64 ) ? 3 : 0;
 	
 	scopeInit(&ctx, &ctx.g_Scope);
 
@@ -1394,7 +1397,7 @@ int main(int argc, char **argv)
 		{
 			jvmStart(&ctx, argv[1], &pTree, &ctx.g_Scope, optLevel);
 		}
-		else if ( gen_x86_64 ) 
+		else if ( gen_x86_64 || gen_win64 ) 
 		{
 			// 1. Local management of TACList (just like jvm.c does)
 			TACList tac;
@@ -1413,7 +1416,7 @@ int main(int argc, char **argv)
 			snprintf(out_file, sizeof(out_file), "%s.asm", base_name);
 			
 			// 4. Call backend
-			x86_64Generate(&ctx, &tac, &ctx.g_Scope, out_file);
+			x86_64Generate(&ctx, &tac, &ctx.g_Scope, out_file, gen_win64);
 			printf("Assembly code successfully generated in: %s\n", out_file);
 			
 			// 5. Clean up memory
