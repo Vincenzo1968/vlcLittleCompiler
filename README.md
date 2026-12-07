@@ -1,5 +1,10 @@
 # vlcLittleCompiler
 
+[![Release](https://shields.io)](https://github.com)
+[![License: GPL v3](https://shields.io)](https://gnu.org)
+![Language: C99](https://shields.io)
+![Targets](https://shields.io)
+
 An educational compiler written in ANSI/C99 featuring a recursive descent parser, an optimizing Three-Address Code (TAC) intermediate representation (`-O0` through `-O3`), an AST interpreter, and dual backends: native JVM bytecode (`.class`) and x86_64 assembly (NASM syntax) for Linux and Windows, both driven by the optimized TAC.
 
 ## Features
