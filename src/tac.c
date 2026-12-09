@@ -1944,6 +1944,7 @@ static void constPropSimulateBlock(CompilerContext *ctx, const TACList *tac, con
                                    const ConstVal *inState, ConstVal *outState)
 {
     int i, v;
+    if (numVars <= 0) return;
     memcpy(outState, inState, (size_t)numVars * sizeof(ConstVal));
 
     for (i = cfg->blocks[b].start; i <= cfg->blocks[b].end; i++) {
