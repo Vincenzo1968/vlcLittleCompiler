@@ -1,10 +1,10 @@
 # vlcLittleCompiler
 
-[![Build and Test](https://github.com)](https://github.com)
-[![Release](https://shields.io)](https://github.com)
-[![License: GPL v3](https://shields.io)](https://gnu.org)
-![Language: C99](https://shields.io)
-![Targets](https://shields.io)
+[![Build and Test](https://github.com/Vincenzo1968/vlcLittleCompiler/actions/workflows/ci.yml/badge.svg)](https://github.com/Vincenzo1968/vlcLittleCompiler/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Vincenzo1968/vlcLittleCompiler?color=brightgreen)](https://github.com/Vincenzo1968/vlcLittleCompiler/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://gnu.org)
+[![Language: C99](https://img.shields.io/badge/Language-C99-00599C.svg?logo=c&logoColor=white)](https://wikipedia.org)
+[![Targets: AST | JVM | x86_64](https://img.shields.io/badge/Targets-AST%20%7C%20JVM%20%7C%20x86__64-orange.svg)](#features)
 
 An educational compiler written in ANSI/C99 featuring a recursive descent parser, an optimizing Three-Address Code (TAC) intermediate representation (`-O0` through `-O3`), an AST interpreter, and dual backends: native JVM bytecode (`.class`) and x86_64 assembly (NASM syntax) for Linux and Windows, both driven by the optimized TAC.
 
