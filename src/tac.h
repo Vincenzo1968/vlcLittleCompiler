@@ -23,59 +23,61 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #ifndef TAC_H
 #define TAC_H
 
-
 struct CompilerContext;
 typedef struct CompilerContext CompilerContext;
 #include "ast.h"
 #include "scanner.h"
 
-typedef enum {
-    TAC_ASSIGN,    // res = arg1
-    TAC_NEG,       // res = neg arg1
-    TAC_NOT,       // res = not arg1
-    TAC_ADD,       // res = arg1 + arg2
-    TAC_SUB,       // res = arg1 - arg2
-    TAC_MUL,       // res = arg1 * arg2
-    TAC_DIV,       // res = arg1 / arg2
-    TAC_LT,        // res = arg1 < arg2
-    TAC_LE,        // res = arg1 <= arg2
-    TAC_GT,        // res = arg1 > arg2
-    TAC_GE,        // res = arg1 >= arg2
-    TAC_EQ,        // res = arg1 == arg2
-    TAC_NE,        // res = arg1 != arg2
-    TAC_AND,       // res = arg1 and arg2
-    TAC_OR,        // res = arg1 or arg2
-    TAC_LOAD_IDX,  // res = arg1[arg2]
-    TAC_STORE_IDX, // res[arg1] = arg2
-    TAC_LABEL,     // res:
-    TAC_GOTO,      // goto res
-    TAC_IF_FALSE,  // ifFalse arg1 goto res
-    TAC_IF_TRUE,   // if arg1 goto res
-    TAC_PRINT,     // print arg1
-    TAC_READ,      // read res
-    /* functions (appended at the end to preserve existing enum values) */
-    TAC_FUNC,      // func res(arg1) : function start; arg1 = parameters, arg2 = return type
-    TAC_ENDFUNC,   // endfunc res : function end (res = name; "main" closes the main block)
-    TAC_PARAM,     // param arg1 : pass-by-value argument
-    TAC_PARAM_REF, // param ref arg1 : scalar variable passed by reference
-    TAC_PARAM_ARR, // param array arg1 : array passed by reference
-    TAC_CALL,      // [res =] call arg1, arg2 : arg1 = function, arg2 = argument count
-    TAC_RETURN     // return [arg1]
+typedef enum
+{
+	TAC_ASSIGN,	   // res = arg1
+	TAC_NEG,	   // res = neg arg1
+	TAC_NOT,	   // res = not arg1
+	TAC_ADD,	   // res = arg1 + arg2
+	TAC_SUB,	   // res = arg1 - arg2
+	TAC_MUL,	   // res = arg1 * arg2
+	TAC_DIV,	   // res = arg1 / arg2
+	TAC_LT,		   // res = arg1 < arg2
+	TAC_LE,		   // res = arg1 <= arg2
+	TAC_GT,		   // res = arg1 > arg2
+	TAC_GE,		   // res = arg1 >= arg2
+	TAC_EQ,		   // res = arg1 == arg2
+	TAC_NE,		   // res = arg1 != arg2
+	TAC_AND,	   // res = arg1 and arg2
+	TAC_OR,		   // res = arg1 or arg2
+	TAC_LOAD_IDX,  // res = arg1[arg2]
+	TAC_STORE_IDX, // res[arg1] = arg2
+	TAC_LABEL,	   // res:
+	TAC_GOTO,	   // goto res
+	TAC_IF_FALSE,  // ifFalse arg1 goto res
+	TAC_IF_TRUE,   // if arg1 goto res
+	TAC_PRINT,	   // print arg1
+	TAC_READ,	   // read res
+	/* functions (appended at the end to preserve existing enum values) */
+	TAC_FUNC,	   // func res(arg1) : function start; arg1 = parameters, arg2 = return type
+	TAC_ENDFUNC,   // endfunc res : function end (res = name; "main" closes the main block)
+	TAC_PARAM,	   // param arg1 : pass-by-value argument
+	TAC_PARAM_REF, // param ref arg1 : scalar variable passed by reference
+	TAC_PARAM_ARR, // param array arg1 : array passed by reference
+	TAC_CALL,	   // [res =] call arg1, arg2 : arg1 = function, arg2 = argument count
+	TAC_RETURN	   // return [arg1]
 } TACOp;
 
-typedef struct {
-    TACOp op;
-    char *arg1;
-    char *arg2;
-    char *res;
-    enumTipo1 type1;
-    int dead;
+typedef struct
+{
+	TACOp op;
+	char *arg1;
+	char *arg2;
+	char *res;
+	enumTipo1 type1;
+	int dead;
 } TACInstr;
 
-typedef struct {
-    TACInstr *items;
-    int count;
-    int capacity;
+typedef struct
+{
+	TACInstr *items;
+	int count;
+	int capacity;
 } TACList;
 
 /* API main called from main.c */

@@ -23,7 +23,7 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
-#  include "config.h"
+#include "config.h"
 #endif
 
 #include <stdio.h>
@@ -55,34 +55,34 @@ int LeggiFile(CompilerContext *ctx, char *szFileName)
 	int dimFile = 0;
 	int bytereads = 0;
 
-	if ( ctx->g_szInput != NULL )
+	if (ctx->g_szInput != NULL)
 	{
 		free(ctx->g_szInput);
 		ctx->g_szInput = NULL;
 	}
 
 	fp = fopen(szFileName, "rb");
-	if ( fp == NULL )
+	if (fp == NULL)
 	{
 		printf("Error opening file %s.\n", szFileName);
 		return 0;
 	}
 
-	if ( fseek(fp, 0, SEEK_END) )
+	if (fseek(fp, 0, SEEK_END))
 	{
 		fclose(fp);
 		return 0;
 	}
 
 	dimFile = ftell(fp);
-	if ( dimFile <= 0 )
+	if (dimFile <= 0)
 	{
 		fclose(fp);
 		return 0;
 	}
 
-	ctx->g_szInput = (char*)malloc(sizeof(char)*dimFile + 1);
-	if ( !ctx->g_szInput )
+	ctx->g_szInput = (char *)malloc(sizeof(char) * dimFile + 1);
+	if (!ctx->g_szInput)
 	{
 		printf("Error: out of memory.\n");
 		fclose(fp);
@@ -101,7 +101,7 @@ int LeggiFile(CompilerContext *ctx, char *szFileName)
 
 void FreeInputbuffer(CompilerContext *ctx)
 {
-	if ( ctx->g_szInput != NULL )
+	if (ctx->g_szInput != NULL)
 	{
 		free(ctx->g_szInput);
 		ctx->g_szInput = NULL;
@@ -113,19 +113,33 @@ void FreeInputbuffer(CompilerContext *ctx)
 static int tokenOwnsString(CompilerContext *ctx, TokenTypeEnum t)
 {
 	(void)ctx;
-    switch (t)
-    {
-        case T_ID:
-        case T_STRING_LITERAL:
-        case T_KW_IF: case T_KW_ELSE: case T_KW_WHILE: case T_KW_DO:
-        case T_KW_BEGIN: case T_KW_END: case T_KW_ARRAY: case T_KW_OF:
-        case T_KW_STRING: case T_KW_INT: case T_KW_REAL: case T_KW_BOOL:
-        case T_KW_FALSE: case T_KW_TRUE: case T_KW_PRINT: case T_KW_READ:
-        case T_KW_VOID: case T_KW_REF: case T_KW_RETURN:
-            return 1;
-        default:
-            return 0;   /* T_INT_LITERAL, T_REAL_LITERAL, T_UNKNOWN, T_EOF, ... */
-    }
+	switch (t)
+	{
+	case T_ID:
+	case T_STRING_LITERAL:
+	case T_KW_IF:
+	case T_KW_ELSE:
+	case T_KW_WHILE:
+	case T_KW_DO:
+	case T_KW_BEGIN:
+	case T_KW_END:
+	case T_KW_ARRAY:
+	case T_KW_OF:
+	case T_KW_STRING:
+	case T_KW_INT:
+	case T_KW_REAL:
+	case T_KW_BOOL:
+	case T_KW_FALSE:
+	case T_KW_TRUE:
+	case T_KW_PRINT:
+	case T_KW_READ:
+	case T_KW_VOID:
+	case T_KW_REF:
+	case T_KW_RETURN:
+		return 1;
+	default:
+		return 0; /* T_INT_LITERAL, T_REAL_LITERAL, T_UNKNOWN, T_EOF, ... */
+	}
 }
 
 int PeekIsFunctionDecl(CompilerContext *ctx)
@@ -138,12 +152,12 @@ int PeekIsFunctionDecl(CompilerContext *ctx)
 	memset(&t, 0, sizeof(t));
 	t.Type = T_UNKNOWN;
 	GetNextToken(ctx, &t);
-	if ( t.Type == T_ID )
+	if (t.Type == T_ID)
 	{
 		GetNextToken(ctx, &t);
 		res = (t.Type == T_OPAREN);
 	}
-	if ( tokenOwnsString(ctx, t.Type) && t.Value.vString != NULL )
+	if (tokenOwnsString(ctx, t.Type) && t.Value.vString != NULL)
 		free(t.Value.vString);
 
 	ctx->g_pos = savedPos;
@@ -160,22 +174,22 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 	char lexeme[4096];
 	int k = 0;
 
-	if ( ctx->g_szInput == NULL )
+	if (ctx->g_szInput == NULL)
 	{
 		printf("Scanner error: NULL input\n");
 		pToken->Type = T_ERROR;
 		return;
 	}
 
-	if ( tokenOwnsString(ctx, pToken->Type) && pToken->Value.vString != NULL )
+	if (tokenOwnsString(ctx, pToken->Type) && pToken->Value.vString != NULL)
 		free(pToken->Value.vString);
-	pToken->Value.vString = NULL;   // always zero out the union before filling it 
+	pToken->Value.vString = NULL; // always zero out the union before filling it
 
 	c = *(ctx->g_szInput + ctx->g_pos);
 
-	while ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
+	while (c == ' ' || c == '\t' || c == '\r' || c == '\n')
 	{
-		if ( c == '\n' )
+		if (c == '\n')
 		{
 			ctx->g_line++;
 			ctx->g_column = 1;
@@ -184,55 +198,55 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 		c = *(ctx->g_szInput + ctx->g_pos);
 	}
 
-	if ( c == '\0' )
+	if (c == '\0')
 	{
 		pToken->Type = T_EOF;
 		FreeInputbuffer(ctx);
 		return;
 	}
 
-	while ( 1 )
+	while (1)
 	{
 		c = *(ctx->g_szInput + ctx->g_pos++);
 
-		switch(state)
+		switch (state)
 		{
 		case S0:
 			k = 0;
 			pToken->line = ctx->g_line;
 			pToken->column = ctx->g_column;
 
-			//if ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
+			// if ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
 			//{
 			//	while ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
 			//	{
 			//		g_pos++;
 			//		c = *(szInput + g_pos);
 			//	}
-			//}
+			// }
 
-			if ( c == '\0' )
+			if (c == '\0')
 			{
 				pToken->Type = T_EOF;
 				FreeInputbuffer(ctx);
 				return;
 			}
-			else if ( c == '(' )
+			else if (c == '(')
 			{
 				pToken->Type = T_OPAREN;
 				return;
 			}
-			else if ( c == ')' )
+			else if (c == ')')
 			{
 				pToken->Type = T_CPAREN;
 				return;
 			}
-			else if ( c == '[' )
+			else if (c == '[')
 			{
 				pToken->Type = T_QOPAREN;
 				return;
 			}
-			else if ( c == ']' )
+			else if (c == ']')
 			{
 				pToken->Type = T_QCPAREN;
 				return;
@@ -264,72 +278,72 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 				return;
 			}
 			*/
-			else if ( c == ',' )
+			else if (c == ',')
 			{
 				pToken->Type = T_COMMA;
 				return;
 			}
-			else if ( c == ';' )
+			else if (c == ';')
 			{
 				pToken->Type = T_SEMICOLON;
 				return;
 			}
-			else if ( c == '.' )
+			else if (c == '.')
 			{
 				state = S17;
 			}
-			else if ( c == '<' )
+			else if (c == '<')
 			{
 				state = S5;
 			}
-			else if ( c == '=' )
+			else if (c == '=')
 			{
 				state = S6;
 			}
-			else if ( c == '>' )
+			else if (c == '>')
 			{
 				state = S7;
 			}
-			else if ( c == '!' )
+			else if (c == '!')
 			{
 				state = S8;
 			}
-			else if ( c == '&' )
+			else if (c == '&')
 			{
 				pToken->Type = T_OP_AND;
 				return;
 			}
-			else if ( c == '|' )
+			else if (c == '|')
 			{
 				pToken->Type = T_OP_OR;
 				return;
 			}
-			else if ( c == '+' )
+			else if (c == '+')
 			{
 				pToken->Type = T_OP_PLUS;
 				return;
 			}
-			else if ( c == '-' )
+			else if (c == '-')
 			{
 				pToken->Type = T_OP_MINUS;
 				return;
 			}
-			else if ( c == '*' )
+			else if (c == '*')
 			{
 				pToken->Type = T_OP_MULT;
 				return;
 			}
-			else if ( c == '/' )
+			else if (c == '/')
 			{
-				//pToken->Type = T_OP_DIV;
-				//return;
+				// pToken->Type = T_OP_DIV;
+				// return;
 				state = S18;
 			}
-			else if ( c == '"' )
+			else if (c == '"')
 			{
 				state = S9;
 			}
-			else if ( ((c >= 'a' && c <= 'z')) || ((c >= 'A') && (c <= 'Z')) )
+			else if (((c >= 'a' && c <= 'z')) || ((c >= 'A') && (c <= 'Z')))
 			{
 				lexeme[k++] = c;
 				state = S1;
@@ -340,7 +354,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 				state = S2;
 			}
 			*/
-			else if ( (c >= '0') && (c <= '9') )
+			else if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 				state = S11;
@@ -352,14 +366,14 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 				return;
 			}
 			break;
-			default:
-				break;		
+		default:
+			break;
 		case S1:
-			if ( ((c >= 'a' && c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')) )
+			if (((c >= 'a' && c <= 'z')) || ((c >= 'A') && (c <= 'Z')) || ((c >= '0') && (c <= '9')))
 			{
 				lexeme[k++] = c;
 			}
-			else if ( c == '_' || c == '$' ) /* '$' appears only in generated names for struct fields */
+			else if (c == '_' || c == '$') /* '$' appears only in generated names for struct fields */
 			{
 				lexeme[k++] = c;
 			}
@@ -369,53 +383,53 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 				pToken->Type = T_ID;
 				pToken->line = ctx->g_line;
 				pToken->column = ctx->g_column;
-				if ( pToken->Value.vString != NULL )
+				if (pToken->Value.vString != NULL)
 				{
 					free(pToken->Value.vString);
 					pToken->Value.vString = NULL;
 				}
-				pToken->Value.vString = (char*)malloc(sizeof(char) * k + 1);
-				if ( pToken->Value.vString != NULL )
+				pToken->Value.vString = (char *)malloc(sizeof(char) * k + 1);
+				if (pToken->Value.vString != NULL)
 					strcpy(pToken->Value.vString, lexeme);
 				--ctx->g_pos;
-				//state = S0;
-				if ( strcmp(lexeme, "if") == 0 )
+				// state = S0;
+				if (strcmp(lexeme, "if") == 0)
 					pToken->Type = T_KW_IF;
-				else if ( strcmp(lexeme, "else") == 0 )
+				else if (strcmp(lexeme, "else") == 0)
 					pToken->Type = T_KW_ELSE;
-				else if ( strcmp(lexeme, "while") == 0 )
+				else if (strcmp(lexeme, "while") == 0)
 					pToken->Type = T_KW_WHILE;
-				else if ( strcmp(lexeme, "do") == 0 )
+				else if (strcmp(lexeme, "do") == 0)
 					pToken->Type = T_KW_DO;
-				else if ( strcmp(lexeme, "begin") == 0 )
+				else if (strcmp(lexeme, "begin") == 0)
 					pToken->Type = T_KW_BEGIN;
-				else if ( strcmp(lexeme, "end") == 0 )
+				else if (strcmp(lexeme, "end") == 0)
 					pToken->Type = T_KW_END;
-				else if ( strcmp(lexeme, "array") == 0 )
+				else if (strcmp(lexeme, "array") == 0)
 					pToken->Type = T_KW_ARRAY;
-				else if ( strcmp(lexeme, "of") == 0 )
+				else if (strcmp(lexeme, "of") == 0)
 					pToken->Type = T_KW_OF;
-				else if ( strcmp(lexeme, "string") == 0 )
+				else if (strcmp(lexeme, "string") == 0)
 					pToken->Type = T_KW_STRING;
-				else if ( strcmp(lexeme, "int") == 0 )
+				else if (strcmp(lexeme, "int") == 0)
 					pToken->Type = T_KW_INT;
-				else if ( strcmp(lexeme, "real") == 0 )
+				else if (strcmp(lexeme, "real") == 0)
 					pToken->Type = T_KW_REAL;
-				else if ( strcmp(lexeme, "bool") == 0 )
+				else if (strcmp(lexeme, "bool") == 0)
 					pToken->Type = T_KW_BOOL;
-				else if ( strcmp(lexeme, "false") == 0 )
+				else if (strcmp(lexeme, "false") == 0)
 					pToken->Type = T_KW_FALSE;
-				else if ( strcmp(lexeme, "true") == 0 )
+				else if (strcmp(lexeme, "true") == 0)
 					pToken->Type = T_KW_TRUE;
-				else if ( strcmp(lexeme, "void") == 0 )
+				else if (strcmp(lexeme, "void") == 0)
 					pToken->Type = T_KW_VOID;
-				else if ( strcmp(lexeme, "ref") == 0 )
+				else if (strcmp(lexeme, "ref") == 0)
 					pToken->Type = T_KW_REF;
-				else if ( strcmp(lexeme, "return") == 0 )
+				else if (strcmp(lexeme, "return") == 0)
 					pToken->Type = T_KW_RETURN;
-				else if ( strcmp(lexeme, "print") == 0 )
+				else if (strcmp(lexeme, "print") == 0)
 					pToken->Type = T_KW_PRINT;
-				else if ( strcmp(lexeme, "read") == 0 )
+				else if (strcmp(lexeme, "read") == 0)
 					pToken->Type = T_KW_READ;
 
 				return;
@@ -494,7 +508,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			break;
 		*/
 		case S5:
-			if ( c == '=' )
+			if (c == '=')
 			{
 				pToken->Type = T_OP_LE;
 				return;
@@ -507,7 +521,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S6:
-			if ( c == '=' )
+			if (c == '=')
 			{
 				pToken->Type = T_OP_EQ;
 				return;
@@ -520,7 +534,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S7:
-			if ( c == '=' )
+			if (c == '=')
 			{
 				pToken->Type = T_OP_GE;
 				return;
@@ -533,7 +547,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S8:
-			if ( c == '=' )
+			if (c == '=')
 			{
 				pToken->Type = T_OP_NE;
 				return;
@@ -546,25 +560,25 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S9:
-			if ( c == '\\' )
+			if (c == '\\')
 			{
 				state = S10;
 			}
-			else if ( c == '"' )
+			else if (c == '"')
 			{
 				lexeme[k] = '\0';
 				pToken->Type = T_STRING_LITERAL;
-				if ( pToken->Value.vString != NULL )
+				if (pToken->Value.vString != NULL)
 				{
 					free(pToken->Value.vString);
 					pToken->Value.vString = NULL;
 				}
-				pToken->Value.vString = (char*)malloc(sizeof(char) * k + 1);
-				if ( pToken->Value.vString != NULL )
+				pToken->Value.vString = (char *)malloc(sizeof(char) * k + 1);
+				if (pToken->Value.vString != NULL)
 					strcpy(pToken->Value.vString, lexeme);
 				return;
 			}
-			else if ( c == '\n' )
+			else if (c == '\n')
 			{
 				ctx->g_line++;
 				ctx->g_column = 1;
@@ -579,32 +593,32 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S10:
-			if ( c == '"' )
+			if (c == '"')
 			{
 				lexeme[k++] = '"';
 				state = S9;
 			}
-			else if ( c == '\\' )
+			else if (c == '\\')
 			{
 				lexeme[k++] = '\\';
 				state = S9;
 			}
-			else if ( c == 't' )
+			else if (c == 't')
 			{
 				lexeme[k++] = '\t';
 				state = S9;
 			}
-			else if ( c == 'r' )
+			else if (c == 'r')
 			{
 				lexeme[k++] = '\r';
 				state = S9;
 			}
-			else if ( c == 'n' )
+			else if (c == 'n')
 			{
 				lexeme[k++] = '\n';
 				state = S9;
 			}
-			else if ( c == '\n' )
+			else if (c == '\n')
 			{
 				ctx->g_line++;
 				ctx->g_column = 1;
@@ -622,16 +636,16 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S11:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 			}
-			else if ( c == '.' )
+			else if (c == '.')
 			{
 				lexeme[k++] = c;
 				state = S12;
 			}
-			else if ( c == 'E' || c == 'e' )
+			else if (c == 'E' || c == 'e')
 			{
 				lexeme[k++] = c;
 				state = S14;
@@ -647,7 +661,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S12:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 				state = S13;
@@ -664,11 +678,11 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S13:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 			}
-			else if ( c == 'E' || c == 'e' )
+			else if (c == 'E' || c == 'e')
 			{
 				lexeme[k++] = c;
 				state = S14;
@@ -685,12 +699,12 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S14:
-			if ( (c == '+') || (c == '-') )
+			if ((c == '+') || (c == '-'))
 			{
 				lexeme[k++] = c;
 				state = S15;
 			}
-			else if ( (c >= '0') && (c <= '9') )
+			else if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 				state = S16;
@@ -703,7 +717,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S15:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 				state = S16;
@@ -716,7 +730,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S16:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = c;
 				state = S16;
@@ -732,7 +746,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S17:
-			if ( (c >= '0') && (c <= '9') )
+			if ((c >= '0') && (c <= '9'))
 			{
 				lexeme[k++] = '0';
 				lexeme[k++] = '.';
@@ -741,7 +755,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			else
 			{
-				//pToken->Type = T_DOT;
+				// pToken->Type = T_DOT;
 				pToken->Type = T_ERROR;
 				printf("Scanner error: Line %d Column %d: invalid character '.'.\n", pToken->line, pToken->column);
 				--ctx->g_pos;
@@ -749,11 +763,11 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S18:
-			if ( c == '/' ) // Comment to end of line
+			if (c == '/') // Comment to end of line
 			{
 				state = S19;
 			}
-			else if ( c == '*' ) // Comment up to */
+			else if (c == '*') // Comment up to */
 			{
 				state = S20;
 			}
@@ -765,11 +779,11 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S19:
-			if ( c == '\r' || c == '\n' )
+			if (c == '\r' || c == '\n')
 			{
-				while ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
+				while (c == ' ' || c == '\t' || c == '\r' || c == '\n')
 				{
-					if ( c == '\n' )
+					if (c == '\n')
 					{
 						ctx->g_line++;
 						ctx->g_column = 1;
@@ -778,7 +792,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 					c = *(ctx->g_szInput + ctx->g_pos);
 				}
 
-				if ( c == '\0' )
+				if (c == '\0')
 				{
 					pToken->Type = T_EOF;
 					FreeInputbuffer(ctx);
@@ -787,7 +801,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 
 				state = S0;
 			}
-			else if ( c == '\0' )
+			else if (c == '\0')
 			{
 				pToken->Type = T_EOF;
 				FreeInputbuffer(ctx);
@@ -795,11 +809,11 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S20:
-			if ( c == '*' )
+			if (c == '*')
 			{
 				state = S21;
 			}
-			else if ( c == '\0' )
+			else if (c == '\0')
 			{
 				pToken->Type = T_ERROR;
 				printf("Scanner error: Line %d Column %d: expected '*/' closing comment characters.\nFound end of file.\n", pToken->line, pToken->column);
@@ -808,14 +822,14 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 			}
 			break;
 		case S21:
-			if ( c == '/' )
+			if (c == '/')
 			{
 				c = *(ctx->g_szInput + ctx->g_pos);
-				if ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
+				if (c == ' ' || c == '\t' || c == '\r' || c == '\n')
 				{
-					while ( c == ' ' || c == '\t' || c == '\r' || c == '\n' )
+					while (c == ' ' || c == '\t' || c == '\r' || c == '\n')
 					{
-						if ( c == '\n' )
+						if (c == '\n')
 						{
 							ctx->g_line++;
 							ctx->g_column = 1;
@@ -824,7 +838,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 						c = *(ctx->g_szInput + ctx->g_pos);
 					}
 
-					if ( c == '\0' )
+					if (c == '\0')
 					{
 						pToken->Type = T_EOF;
 						FreeInputbuffer(ctx);
@@ -834,7 +848,7 @@ void GetNextToken(CompilerContext *ctx, Token *pToken)
 
 				state = S0;
 			}
-			else if ( c == '\0' )
+			else if (c == '\0')
 			{
 				pToken->Type = T_ERROR;
 				printf("Scanner error: Line %d Column %d: expected '*/' closing comment characters.\nFound end of file.\n", pToken->line, pToken->column);

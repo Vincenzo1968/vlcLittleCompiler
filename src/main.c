@@ -23,27 +23,27 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
-#  include "config.h"
+#include "config.h"
 #endif
 
 #include "version.h"
 
 #ifndef PACKAGE_NAME
-#  define PACKAGE_NAME APP_NAME
+#define PACKAGE_NAME APP_NAME
 #endif
 #ifndef PACKAGE_VERSION
-#  define PACKAGE_VERSION APP_VERSION
+#define PACKAGE_VERSION APP_VERSION
 #endif
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <malloc.h>
 #include <string.h>
-//#include "scanner.h"
+// #include "scanner.h"
 #include "context.h"
 #include "parser.h"
 #include "symtab.h"
-//#include "endianess.h"
+// #include "endianess.h"
 #include "jvm.h"
 #include "tac.h"
 #include "backend_x86_64.h"
@@ -71,7 +71,7 @@ char convertToBoolean(CompilerContext *ctx, enumTipo1 t1, Valore value)
 	(void)ctx;
 	char ret = 0;
 
-	switch ( t1 )
+	switch (t1)
 	{
 	case T_REAL:
 		ret = value.dblVal ? 1 : 0;
@@ -92,30 +92,30 @@ char convertToBoolean(CompilerContext *ctx, enumTipo1 t1, Valore value)
 void AssignTypeChecking(CompilerContext *ctx, enumTipo1 lhsT1, Valore *lhsValue, enumTipo1 rhsT1, Valore rhsValue)
 {
 	(void)ctx;
-	if ( lhsT1 == rhsT1 )
+	if (lhsT1 == rhsT1)
 	{
 		(*lhsValue) = rhsValue;
 		return;
 	}
 
-	switch( lhsT1 )
+	switch (lhsT1)
 	{
 	case T_INTEGER:
-		if ( rhsT1 == T_REAL )
+		if (rhsT1 == T_REAL)
 			(*lhsValue).iVal = (int)rhsValue.dblVal;
-		else if ( rhsT1 == T_BOOLEAN )
+		else if (rhsT1 == T_BOOLEAN)
 			(*lhsValue).iVal = rhsValue.bVal ? 1 : 0;
 		break;
 	case T_REAL:
-		if ( rhsT1 == T_INTEGER )
+		if (rhsT1 == T_INTEGER)
 			(*lhsValue).dblVal = (double)rhsValue.iVal;
-		else if ( rhsT1 == T_BOOLEAN )
+		else if (rhsT1 == T_BOOLEAN)
 			(*lhsValue).dblVal = rhsValue.bVal ? 1.0 : 0.0;
 		break;
 	case T_BOOLEAN:
-		if ( rhsT1 == T_INTEGER )
+		if (rhsT1 == T_INTEGER)
 			(*lhsValue).bVal = rhsValue.iVal ? 1 : 0;
-		if ( rhsT1 == T_REAL )
+		if (rhsT1 == T_REAL)
 			(*lhsValue).bVal = rhsValue.dblVal ? 1 : 0;
 		break;
 	case T_STRING:
@@ -132,83 +132,83 @@ Valore BinopValue(CompilerContext *ctx, int op, enumTipo1 lhsT1, Valore lhsValue
 
 	memset(&retVal, 0, sizeof(retVal));
 
-	if ( lhsT1 == T_INTEGER && rhsT1 == T_INTEGER )
+	if (lhsT1 == T_INTEGER && rhsT1 == T_INTEGER)
 	{
 		t1 = T_INTEGER;
 	}
-	else if ( lhsT1 == T_INTEGER && rhsT1 == T_REAL )
+	else if (lhsT1 == T_INTEGER && rhsT1 == T_REAL)
 	{
 		t1 = T_REAL;
 		lhsValue.dblVal = (double)lhsValue.iVal;
 	}
-	else if ( lhsT1 == T_REAL && rhsT1 == T_REAL )
+	else if (lhsT1 == T_REAL && rhsT1 == T_REAL)
 	{
 		t1 = T_REAL;
 	}
-	else if ( lhsT1 == T_REAL && rhsT1 == T_INTEGER )
+	else if (lhsT1 == T_REAL && rhsT1 == T_INTEGER)
 	{
 		t1 = T_REAL;
 		rhsValue.dblVal = (double)rhsValue.iVal;
 	}
-	else if ( lhsT1 == T_STRING && rhsT1 == T_STRING )
+	else if (lhsT1 == T_STRING && rhsT1 == T_STRING)
 	{
 		t1 = T_STRING;
 	}
 	else
 	{
-	    t1 = T_INTEGER;
+		t1 = T_INTEGER;
 	}
 
-	switch ( op )
+	switch (op)
 	{
 	case T_OP_LT:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal < rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal < rhsValue.dblVal;
 		break;
 	case T_OP_LE:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal <= rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal <= rhsValue.dblVal;
 		break;
 	case T_OP_EQ:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal == rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal == rhsValue.dblVal;
 		break;
 	case T_OP_NE:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal != rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal != rhsValue.dblVal;
 		break;
 	case T_OP_GT:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal > rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal > rhsValue.dblVal;
 		break;
 	case T_OP_GE:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal >= rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.iVal = lhsValue.dblVal >= rhsValue.dblVal;
 		break;
 	case T_OP_PLUS:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal + rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.dblVal = lhsValue.dblVal + rhsValue.dblVal;
-		else if ( t1 == T_STRING )
+		else if (t1 == T_STRING)
 		{
 			const char *s1 = lhsValue.strVal ? lhsValue.strVal : "";
 			const char *s2 = rhsValue.strVal ? rhsValue.strVal : "";
 
-			retVal.strVal = (char*)malloc(sizeof(char) * (strlen(s1) + strlen(s2)) + 1);
-			if ( !retVal.strVal )
+			retVal.strVal = (char *)malloc(sizeof(char) * (strlen(s1) + strlen(s2)) + 1);
+			if (!retVal.strVal)
 			{
 				printf("Error + string: out of memory.\n");
 				return retVal;
@@ -218,21 +218,21 @@ Valore BinopValue(CompilerContext *ctx, int op, enumTipo1 lhsT1, Valore lhsValue
 		}
 		break;
 	case T_OP_MINUS:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal - rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.dblVal = lhsValue.dblVal - rhsValue.dblVal;
 		break;
 	case T_OP_MULT:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 			retVal.iVal = lhsValue.iVal * rhsValue.iVal;
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 			retVal.dblVal = lhsValue.dblVal * rhsValue.dblVal;
 		break;
 	case T_OP_DIV:
-		if ( t1 == T_INTEGER )
+		if (t1 == T_INTEGER)
 		{
-			if ( rhsValue.iVal == 0 )
+			if (rhsValue.iVal == 0)
 			{
 				printf("Error: division by zero.\n");
 				retVal.iVal = 0;
@@ -242,9 +242,9 @@ Valore BinopValue(CompilerContext *ctx, int op, enumTipo1 lhsT1, Valore lhsValue
 				retVal.iVal = lhsValue.iVal / rhsValue.iVal;
 			}
 		}
-		else if ( t1 == T_REAL )
+		else if (t1 == T_REAL)
 		{
-			if ( rhsValue.dblVal == 0.0 )
+			if (rhsValue.dblVal == 0.0)
 			{
 				printf("Error: division by zero.\n");
 				retVal.dblVal = 0;
@@ -318,7 +318,7 @@ static void interpExitBlock(CompilerContext *ctx, nodeType *blockNode)
 static int isFreshString(const nodeType *n)
 {
 	return n != NULL && n->type == typeOperator && n->type1 == T_STRING &&
-	       (n->opr.oper == T_OP_PLUS || n->opr.oper == T_FUNC_CALL);
+		   (n->opr.oper == T_OP_PLUS || n->opr.oper == T_FUNC_CALL);
 }
 
 Valore interpret(CompilerContext *ctx, nodeType *p);
@@ -405,8 +405,8 @@ static Valore interpCall(CompilerContext *ctx, nodeType *p)
 	nSaved = callerTop - INTERP_GLOBAL_LEVEL;
 	if (nSaved > 0)
 	{
-		saved = (HashTable**)malloc((size_t)nSaved * sizeof(HashTable*));
-		memcpy(saved, &ctx->interpScope.stack[INTERP_GLOBAL_LEVEL + 1], (size_t)nSaved * sizeof(HashTable*));
+		saved = (HashTable **)malloc((size_t)nSaved * sizeof(HashTable *));
+		memcpy(saved, &ctx->interpScope.stack[INTERP_GLOBAL_LEVEL + 1], (size_t)nSaved * sizeof(HashTable *));
 		ctx->interpScope.top = INTERP_GLOBAL_LEVEL;
 	}
 
@@ -417,9 +417,9 @@ static Valore interpCall(CompilerContext *ctx, nodeType *p)
 		Valore v = args[i];
 		if (fp->t0 == T_ARRAY && v.pArrayDef != NULL)
 		{
-			ArrayDef *sh = (ArrayDef*)calloc(1, sizeof(ArrayDef));
+			ArrayDef *sh = (ArrayDef *)calloc(1, sizeof(ArrayDef));
 			sh->countIndexes = v.pArrayDef->countIndexes;
-			sh->sizes = (int*)malloc((size_t)sh->countIndexes * sizeof(int));
+			sh->sizes = (int *)malloc((size_t)sh->countIndexes * sizeof(int));
 			memcpy(sh->sizes, v.pArrayDef->sizes, (size_t)sh->countIndexes * sizeof(int));
 			sh->pArray = v.pArrayDef->pArray;
 			v.pArrayDef = sh;
@@ -450,7 +450,7 @@ static Valore interpCall(CompilerContext *ctx, nodeType *p)
 
 	if (nSaved > 0)
 	{
-		memcpy(&ctx->interpScope.stack[INTERP_GLOBAL_LEVEL + 1], saved, (size_t)nSaved * sizeof(HashTable*));
+		memcpy(&ctx->interpScope.stack[INTERP_GLOBAL_LEVEL + 1], saved, (size_t)nSaved * sizeof(HashTable *));
 		free(saved);
 	}
 	ctx->interpScope.top = callerTop;
@@ -496,423 +496,423 @@ Valore interpret(CompilerContext *ctx, nodeType *p)
 
 	interpInitGlobalScope(ctx);
 
-	switch(p->type)
+	switch (p->type)
 	{
 	case typeConst:
 		ctx->g_t1 = p->type1;
 		return p->con.value;
 	case typeId:
+	{
+		HashTable Dati;
+		Valore retVal;
+		if (scopeFind(ctx, &ctx->interpScope, p->id.name, &Dati))
 		{
-			HashTable Dati;
-			Valore retVal;
-			if (scopeFind(ctx, &ctx->interpScope, p->id.name, &Dati))
+			ctx->g_t1 = Dati.Tipo1;
+			retVal = Dati.Value;
+
+			if (Dati.Tipo0 == T_ARRAY)
 			{
-				ctx->g_t1 = Dati.Tipo1;
-				retVal = Dati.Value;
-
-				if (Dati.Tipo0 == T_ARRAY)
+				int k;
+				int loc;
+				if (Dati.Value.pArrayDef->countIndexes == 1)
 				{
-					int k;
-					int loc;
-					if (Dati.Value.pArrayDef->countIndexes == 1)
+					loc = interpret(ctx, p->id.value.pArrayDef->indexes[0]).iVal;
+				}
+				else
+				{
+					loc = interpret(ctx, p->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->id.value.pArrayDef->indexes[1]).iVal;
+					for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
 					{
-						loc = interpret(ctx, p->id.value.pArrayDef->indexes[0]).iVal;
+						loc *= Dati.Value.pArrayDef->sizes[k + 1];
+						loc += interpret(ctx, p->id.value.pArrayDef->indexes[k + 1]).iVal;
 					}
-					else
-					{
-						loc = interpret(ctx, p->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->id.value.pArrayDef->indexes[1]).iVal;
-						for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
-						{
-							loc *= Dati.Value.pArrayDef->sizes[k+1];
-							loc += interpret(ctx, p->id.value.pArrayDef->indexes[k+1]).iVal;
-						}
-					}
+				}
 
-					if (Dati.Tipo1 == T_INTEGER)
+				if (Dati.Tipo1 == T_INTEGER)
+				{
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					retVal.iVal = base[loc];
+				}
+				else if (Dati.Tipo1 == T_REAL)
+				{
+					double *base = (double *)Dati.Value.pArrayDef->pArray;
+					retVal.dblVal = base[loc];
+				}
+				else if (Dati.Tipo1 == T_BOOLEAN)
+				{
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					retVal.bVal = base[loc];
+				}
+				else if (Dati.Tipo1 == T_STRING)
+				{
+					char **base = (char **)Dati.Value.pArrayDef->pArray;
+					retVal.strVal = base[loc];
+				}
+			}
+		}
+		else
+		{
+			printf("Error: X identifier '%s' not declared\n", p->id.name);
+			ctx->g_t1 = T_INTEGER;
+			retVal = valZero;
+		}
+		return retVal;
+	}
+	case typeOperator:
+	{
+		Valore retVal;
+		Valore leftVal, rightVal;
+		switch (p->opr.oper)
+		{
+		case T_KW_WHILE:
+			while (convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[0])))
+			{
+				interpDiscard(ctx, p->opr.op[1]);
+				if (ctx->interpReturning)
+					break;
+			}
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_KW_DO: // do-while
+			do
+			{
+				interpDiscard(ctx, p->opr.op[0]);
+				if (ctx->interpReturning)
+					break;
+			} while (convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[1])));
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_KW_IF:
+			if (convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[0])))
+				interpDiscard(ctx, p->opr.op[1]);
+			else if (p->opr.nops > 2)
+				interpDiscard(ctx, p->opr.op[2]);
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_FUNC_CALL:
+			return interpCall(ctx, p);
+		case T_KW_RETURN:
+			memset(&retVal, 0, sizeof(retVal));
+			if (p->opr.op[0])
+			{
+				retVal = interpret(ctx, p->opr.op[0]);
+				ctx->interpRetType = ctx->g_t1;
+				/* a string buffer must outlive the function scope */
+				if (p->opr.op[0]->type1 == T_STRING && !isFreshString(p->opr.op[0]))
+					retVal.strVal = strdup(retVal.strVal ? retVal.strVal : "");
+			}
+			ctx->interpRetVal = retVal;
+			ctx->interpReturning = 1;
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_KW_PRINT:
+			retVal = interpret(ctx, p->opr.op[0]);
+			if (p->opr.op[0]->type1 == T_INTEGER)
+				printf("%d", retVal.iVal);
+			else if (p->opr.op[0]->type1 == T_REAL)
+				printf("%f", retVal.dblVal);
+			else if (p->opr.op[0]->type1 == T_BOOLEAN)
+				printf("%s", retVal.bVal ? "true" : "false");
+			else if (p->opr.op[0]->type1 == T_STRING)
+			{
+				printf("%s", retVal.strVal ? retVal.strVal : "");
+				if (isFreshString(p->opr.op[0]))
+					free(retVal.strVal);
+			}
+			else
+			{
+				if (ctx->g_t1 == T_INTEGER)
+					printf("%d", retVal.iVal);
+				else if (ctx->g_t1 == T_REAL)
+					printf("%f", retVal.dblVal);
+			}
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_KW_READ:
+			if (fgets(szInput, 1023, stdin) == NULL)
+				szInput[0] = '\0';
+			else if (strlen(szInput) > 0 && szInput[strlen(szInput) - 1] == '\n')
+				szInput[strlen(szInput) - 1] = '\0';
+
+			if (strlen(szInput) > 0 && szInput[strlen(szInput) - 1] == '\n')
+				szInput[strlen(szInput) - 1] = '\0';
+
+			if (p->opr.op[0]->type1 == T_INTEGER)
+			{
+				rightVal.iVal = atoi(szInput);
+			}
+			else if (p->opr.op[0]->type1 == T_REAL)
+			{
+				rightVal.dblVal = atof(szInput);
+			}
+			else if (p->opr.op[0]->type1 == T_BOOLEAN)
+			{
+				rightVal.bVal = atoi(szInput) ? 1 : 0;
+			}
+			else if (p->opr.op[0]->type1 == T_STRING)
+			{
+				rightVal.strVal = szInput;
+			}
+
+			if (p->opr.op[0]->type0 == T_ARRAY)
+			{
+				int k;
+				int loc;
+				HashTable Dati;
+
+				retVal.pArrayDef = p->opr.op[0]->id.value.pArrayDef;
+
+				scopeFind(ctx, &ctx->interpScope, p->opr.op[0]->id.name, &Dati);
+
+				if (Dati.Value.pArrayDef->countIndexes == 1)
+				{
+					loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal;
+				}
+				else
+				{
+					loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[1]).iVal;
+					for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
 					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						retVal.iVal = base[loc];
+						loc *= Dati.Value.pArrayDef->sizes[k + 1];
+						loc += interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[k + 1]).iVal;
 					}
-					else if (Dati.Tipo1 == T_REAL)
+				}
+
+				if (p->opr.op[0]->type1 == T_INTEGER)
+				{
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					base[loc] = rightVal.iVal;
+				}
+				else if (p->opr.op[0]->type1 == T_REAL)
+				{
+					double *base = (double *)Dati.Value.pArrayDef->pArray;
+					base[loc] = rightVal.dblVal;
+				}
+				else if (p->opr.op[0]->type1 == T_BOOLEAN)
+				{
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					base[loc] = rightVal.bVal;
+				}
+				else if (p->opr.op[0]->type1 == T_STRING)
+				{
+					char **base = (char **)Dati.Value.pArrayDef->pArray;
+					if (base[loc] != NULL)
+						free(base[loc]);
+					base[loc] = (char *)malloc(sizeof(char) * strlen(rightVal.strVal) + 1);
+					if (!base[loc])
 					{
-						double *base = (double*)Dati.Value.pArrayDef->pArray;
-						retVal.dblVal = base[loc];
+						printf("Error: out of memory.\n");
+						return valZero;
 					}
-					else if (Dati.Tipo1 == T_BOOLEAN)
-					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						retVal.bVal = base[loc];
-					}
-					else if (Dati.Tipo1 == T_STRING)
-					{
-						char **base = (char**)Dati.Value.pArrayDef->pArray;
-						retVal.strVal = base[loc];
-					}
+					strcpy(base[loc], rightVal.strVal);
 				}
 			}
 			else
 			{
-				printf("Error: X identifier '%s' not declared\n", p->id.name);
-				ctx->g_t1 = T_INTEGER;
-				retVal = valZero;
+				scopeUpdateValue(ctx, &ctx->interpScope,
+								 p->opr.op[0]->id.name,
+								 p->opr.op[0]->type0,
+								 p->opr.op[0]->type1,
+								 p->opr.op[0]->type2,
+								 rightVal,
+								 1,
+								 0);
+			}
+
+			ctx->g_t1 = T_INTEGER;
+			return valZero;
+		case T_STMT_LIST:
+			interpDiscard(ctx, p->opr.op[0]);
+			if (ctx->interpReturning)
+				return valZero;
+			retVal = interpret(ctx, p->opr.op[1]);
+			if (isFreshString(p->opr.op[1]))
+			{
+				free(retVal.strVal);
+				return valZero;
 			}
 			return retVal;
-		}
-	case typeOperator:
-		{
-			Valore retVal;
-			Valore leftVal, rightVal;
-			switch(p->opr.oper)
+		case T_CODE_BLOCK:
+			interpEnterBlock(ctx, p);
+			retVal = interpret(ctx, p->opr.op[0]);
+			interpExitBlock(ctx, p);
+			return retVal;
+		case T_OP_ASSIGN:
+			rightVal = interpret(ctx, p->opr.op[1]);
+			AssignTypeChecking(ctx, p->opr.op[0]->type1, &leftVal, ctx->g_t1, rightVal);
+			if (p->opr.op[0]->type0 == T_ARRAY)
 			{
-			case T_KW_WHILE:
-				while(convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[0])))
+				int k;
+				int loc;
+				HashTable Dati;
+
+				retVal.pArrayDef = p->opr.op[0]->id.value.pArrayDef;
+
+				scopeFind(ctx, &ctx->interpScope, p->opr.op[0]->id.name, &Dati);
+
+				if (Dati.Value.pArrayDef->countIndexes == 1)
 				{
-					interpDiscard(ctx, p->opr.op[1]);
-					if (ctx->interpReturning)
-						break;
-				}
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_KW_DO: // do-while
-				do
-				{
-					interpDiscard(ctx, p->opr.op[0]);
-					if (ctx->interpReturning)
-						break;
-				} while(convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[1])));
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_KW_IF:
-				if (convertToBoolean(ctx, p->type1, interpret(ctx, p->opr.op[0])))
-					interpDiscard(ctx, p->opr.op[1]);
-				else if (p->opr.nops > 2)
-					interpDiscard(ctx, p->opr.op[2]);
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_FUNC_CALL:
-				return interpCall(ctx, p);
-			case T_KW_RETURN:
-				memset(&retVal, 0, sizeof(retVal));
-				if (p->opr.op[0])
-				{
-					retVal = interpret(ctx, p->opr.op[0]);
-					ctx->interpRetType = ctx->g_t1;
-					/* a string buffer must outlive the function scope */
-					if (p->opr.op[0]->type1 == T_STRING && !isFreshString(p->opr.op[0]))
-						retVal.strVal = strdup(retVal.strVal ? retVal.strVal : "");
-				}
-				ctx->interpRetVal = retVal;
-				ctx->interpReturning = 1;
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_KW_PRINT:
-				retVal = interpret(ctx, p->opr.op[0]);
-				if (p->opr.op[0]->type1 == T_INTEGER)
-					printf("%d", retVal.iVal);
-				else if (p->opr.op[0]->type1 == T_REAL)
-					printf("%f", retVal.dblVal);
-				else if (p->opr.op[0]->type1 == T_BOOLEAN)
-					printf("%s", retVal.bVal ? "true" : "false");
-				else if (p->opr.op[0]->type1 == T_STRING)
-				{
-					printf("%s", retVal.strVal ? retVal.strVal : "");
-					if (isFreshString(p->opr.op[0]))
-						free(retVal.strVal);
+					loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal;
 				}
 				else
 				{
-					if (ctx->g_t1 == T_INTEGER)
-						printf("%d", retVal.iVal);
-					else if (ctx->g_t1 == T_REAL)
-						printf("%f", retVal.dblVal);
+					loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[1]).iVal;
+					for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
+					{
+						loc *= Dati.Value.pArrayDef->sizes[k + 1];
+						loc += interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[k + 1]).iVal;
+					}
 				}
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_KW_READ:
-				if (fgets(szInput, 1023, stdin) == NULL)
-					szInput[0] = '\0';
-				else if (strlen(szInput) > 0 && szInput[strlen(szInput) - 1] == '\n')
-					szInput[strlen(szInput) - 1] = '\0';
-
-				if (strlen(szInput) > 0 && szInput[strlen(szInput) - 1] == '\n')
-					szInput[strlen(szInput) - 1] = '\0';
 
 				if (p->opr.op[0]->type1 == T_INTEGER)
 				{
-					rightVal.iVal = atoi(szInput);
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					base[loc] = leftVal.iVal;
 				}
 				else if (p->opr.op[0]->type1 == T_REAL)
 				{
-					rightVal.dblVal = atof(szInput);
+					double *base = (double *)Dati.Value.pArrayDef->pArray;
+					base[loc] = leftVal.dblVal;
 				}
 				else if (p->opr.op[0]->type1 == T_BOOLEAN)
 				{
-					rightVal.bVal = atoi(szInput) ? 1 : 0;
+					int *base = (int *)Dati.Value.pArrayDef->pArray;
+					base[loc] = leftVal.bVal;
 				}
 				else if (p->opr.op[0]->type1 == T_STRING)
 				{
-					rightVal.strVal = szInput;
+					char **base = (char **)Dati.Value.pArrayDef->pArray;
+					if (base[loc] != NULL)
+					{
+						free(base[loc]);
+						base[loc] = NULL;
+					}
+					base[loc] = (char *)malloc(sizeof(char) * strlen(leftVal.strVal) + 1);
+					if (!base[loc])
+					{
+						printf("Error: out of memory.\n");
+						return valZero;
+					}
+					strcpy(base[loc], leftVal.strVal);
+					if (isFreshString(p->opr.op[1]))
+						free(leftVal.strVal);
 				}
-
-				if (p->opr.op[0]->type0 == T_ARRAY)
-				{
-					int k;
-					int loc;
-					HashTable Dati;
-
-					retVal.pArrayDef = p->opr.op[0]->id.value.pArrayDef;
-
-					scopeFind(ctx, &ctx->interpScope, p->opr.op[0]->id.name, &Dati);
-
-					if (Dati.Value.pArrayDef->countIndexes == 1)
-					{
-						loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal;
-					}
-					else
-					{
-						loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[1]).iVal;
-						for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
-						{
-							loc *= Dati.Value.pArrayDef->sizes[k+1];
-							loc += interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[k+1]).iVal;
-						}
-					}
-
-					if (p->opr.op[0]->type1 == T_INTEGER)
-					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						base[loc] = rightVal.iVal;
-					}
-					else if (p->opr.op[0]->type1 == T_REAL)
-					{
-						double *base = (double*)Dati.Value.pArrayDef->pArray;
-						base[loc] = rightVal.dblVal;
-					}
-					else if (p->opr.op[0]->type1 == T_BOOLEAN)
-					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						base[loc] = rightVal.bVal;
-					}
-					else if (p->opr.op[0]->type1 == T_STRING)
-					{
-						char **base = (char**)Dati.Value.pArrayDef->pArray;
-						if (base[loc] != NULL)
-							free(base[loc]);
-						base[loc] = (char*)malloc(sizeof(char) * strlen(rightVal.strVal) + 1);
-						if (!base[loc])
-						{
-							printf("Error: out of memory.\n");
-							return valZero;
-						}
-						strcpy(base[loc], rightVal.strVal);
-					}
-				}
-				else
-				{
-					scopeUpdateValue(ctx, &ctx->interpScope,
-									p->opr.op[0]->id.name,
-									p->opr.op[0]->type0,
-									p->opr.op[0]->type1,
-									p->opr.op[0]->type2,
-									rightVal,
-									1,
-									0);
-				}
-
-				ctx->g_t1 = T_INTEGER;
-				return valZero;
-			case T_STMT_LIST:
-				interpDiscard(ctx, p->opr.op[0]);
-				if (ctx->interpReturning)
-					return valZero;
-				retVal = interpret(ctx, p->opr.op[1]);
-				if (isFreshString(p->opr.op[1]))
-				{
-					free(retVal.strVal);
-					return valZero;
-				}
-				return retVal;
-			case T_CODE_BLOCK:
-				interpEnterBlock(ctx, p);
-				retVal = interpret(ctx, p->opr.op[0]);
-				interpExitBlock(ctx, p);
-				return retVal;
-			case T_OP_ASSIGN:
-				rightVal = interpret(ctx, p->opr.op[1]);
-				AssignTypeChecking(ctx, p->opr.op[0]->type1, &leftVal, ctx->g_t1, rightVal);
-				if (p->opr.op[0]->type0 == T_ARRAY)
-				{
-					int k;
-					int loc;
-					HashTable Dati;
-
-					retVal.pArrayDef = p->opr.op[0]->id.value.pArrayDef;
-
-					scopeFind(ctx, &ctx->interpScope, p->opr.op[0]->id.name, &Dati);
-
-					if (Dati.Value.pArrayDef->countIndexes == 1)
-					{
-						loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal;
-					}
-					else
-					{
-						loc = interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[0]).iVal * Dati.Value.pArrayDef->sizes[1] + interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[1]).iVal;
-						for (k = 1; k < Dati.Value.pArrayDef->countIndexes - 1; k++)
-						{
-							loc *= Dati.Value.pArrayDef->sizes[k+1];
-							loc += interpret(ctx, p->opr.op[0]->id.value.pArrayDef->indexes[k+1]).iVal;
-						}
-					}
-
-					if (p->opr.op[0]->type1 == T_INTEGER)
-					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						base[loc] = leftVal.iVal;
-					}
-					else if (p->opr.op[0]->type1 == T_REAL)
-					{
-						double *base = (double*)Dati.Value.pArrayDef->pArray;
-						base[loc] = leftVal.dblVal;
-					}
-					else if (p->opr.op[0]->type1 == T_BOOLEAN)
-					{
-						int *base = (int*)Dati.Value.pArrayDef->pArray;
-						base[loc] = leftVal.bVal;
-					}
-					else if (p->opr.op[0]->type1 == T_STRING)
-					{
-						char **base = (char**)Dati.Value.pArrayDef->pArray;
-						if (base[loc] != NULL)
-						{
-							free(base[loc]);
-							base[loc] = NULL;
-						}
-						base[loc] = (char*)malloc(sizeof(char) * strlen(leftVal.strVal) + 1);
-						if (!base[loc])
-						{
-							printf("Error: out of memory.\n");
-							return valZero;
-						}
-						strcpy(base[loc], leftVal.strVal);
-						if (isFreshString(p->opr.op[1]))
-							free(leftVal.strVal);
-					}
-				}
-				else
-				{
-					retVal = leftVal;
-
-					/* String coming from a constant or variable: the scope must own
-					   a copy; otherwise, the same buffer would be deallocated both by `freeNode`
-					   (via an AST or another variable) and by `htFree`.
-					   The result of an expression (e.g., concatenation) is already a new buffer,
-					   which is then taken over by the scope. */
-					if ( p->opr.op[0]->type1 == T_STRING && !isFreshString(p->opr.op[1]) && retVal.strVal != NULL )
-					{
-						retVal.strVal = strdup(retVal.strVal);
-						if ( retVal.strVal == NULL )
-						{
-							printf("Error: out of memory.\n");
-							return valZero;
-						}
-					}
-				}
-				/* for arrays the element is already written in place: the scope keeps its storage */
-					if (p->opr.op[0]->type0 != T_ARRAY)
-					scopeUpdateValue(ctx, &ctx->interpScope,
-								p->opr.op[0]->id.name,
-								p->opr.op[0]->type0,
-								p->opr.op[0]->type1,
-								p->opr.op[0]->type2,
-								retVal,
-								1,
-								0);
-
-				return retVal;
-			case T_OP_UMINUS:
-				retVal = interpret(ctx, p->opr.op[0]);
-				if (p->opr.op[0]->type1 == T_INTEGER)
-				{
-					ctx->g_t1 = T_INTEGER;
-					retVal.iVal = -retVal.iVal;
-				}
-				else if (p->opr.op[0]->type1 == T_REAL)
-				{
-					ctx->g_t1 = T_REAL;
-					retVal.dblVal = -retVal.dblVal;
-				}
-				return retVal;
-			case T_OP_PLUS:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_PLUS, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				/* concatenation temporaries have been copied into retVal: they must be freed */
-				if (isFreshString(p->opr.op[0]))
-					free(leftVal.strVal);
-				if (isFreshString(p->opr.op[1]))
-					free(rightVal.strVal);
-				return retVal;
-			case T_OP_MINUS:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_MINUS, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_MULT:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_MULT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_DIV:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_DIV, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_LT:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_LT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_GT:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_GT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_GE:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_GE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_LE:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_LE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_NE:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_NE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_EQ:
-				leftVal = interpret(ctx, p->opr.op[0]);
-				rightVal = interpret(ctx, p->opr.op[1]);
-				retVal = BinopValue(ctx, T_OP_EQ, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
-				return retVal;
-			case T_OP_AND:
-				leftVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
-				rightVal.bVal = convertToBoolean(ctx, p->opr.op[1]->type1, interpret(ctx, p->opr.op[1]));
-				retVal.bVal = leftVal.bVal && rightVal.bVal;
-				return retVal;
-			case T_OP_OR:
-				leftVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
-				rightVal.bVal = convertToBoolean(ctx, p->opr.op[1]->type1, interpret(ctx, p->opr.op[1]));
-				retVal.bVal = leftVal.bVal || rightVal.bVal;
-				return retVal;
-			case T_OP_NOT:
-				retVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
-				retVal.bVal = !retVal.bVal;
-				return retVal;
 			}
+			else
+			{
+				retVal = leftVal;
+
+				/* String coming from a constant or variable: the scope must own
+				   a copy; otherwise, the same buffer would be deallocated both by `freeNode`
+				   (via an AST or another variable) and by `htFree`.
+				   The result of an expression (e.g., concatenation) is already a new buffer,
+				   which is then taken over by the scope. */
+				if (p->opr.op[0]->type1 == T_STRING && !isFreshString(p->opr.op[1]) && retVal.strVal != NULL)
+				{
+					retVal.strVal = strdup(retVal.strVal);
+					if (retVal.strVal == NULL)
+					{
+						printf("Error: out of memory.\n");
+						return valZero;
+					}
+				}
+			}
+			/* for arrays the element is already written in place: the scope keeps its storage */
+			if (p->opr.op[0]->type0 != T_ARRAY)
+				scopeUpdateValue(ctx, &ctx->interpScope,
+								 p->opr.op[0]->id.name,
+								 p->opr.op[0]->type0,
+								 p->opr.op[0]->type1,
+								 p->opr.op[0]->type2,
+								 retVal,
+								 1,
+								 0);
+
+			return retVal;
+		case T_OP_UMINUS:
+			retVal = interpret(ctx, p->opr.op[0]);
+			if (p->opr.op[0]->type1 == T_INTEGER)
+			{
+				ctx->g_t1 = T_INTEGER;
+				retVal.iVal = -retVal.iVal;
+			}
+			else if (p->opr.op[0]->type1 == T_REAL)
+			{
+				ctx->g_t1 = T_REAL;
+				retVal.dblVal = -retVal.dblVal;
+			}
+			return retVal;
+		case T_OP_PLUS:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_PLUS, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			/* concatenation temporaries have been copied into retVal: they must be freed */
+			if (isFreshString(p->opr.op[0]))
+				free(leftVal.strVal);
+			if (isFreshString(p->opr.op[1]))
+				free(rightVal.strVal);
+			return retVal;
+		case T_OP_MINUS:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_MINUS, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_MULT:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_MULT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_DIV:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_DIV, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_LT:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_LT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_GT:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_GT, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_GE:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_GE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_LE:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_LE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_NE:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_NE, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_EQ:
+			leftVal = interpret(ctx, p->opr.op[0]);
+			rightVal = interpret(ctx, p->opr.op[1]);
+			retVal = BinopValue(ctx, T_OP_EQ, p->opr.op[0]->type1, leftVal, p->opr.op[1]->type1, rightVal);
+			return retVal;
+		case T_OP_AND:
+			leftVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
+			rightVal.bVal = convertToBoolean(ctx, p->opr.op[1]->type1, interpret(ctx, p->opr.op[1]));
+			retVal.bVal = leftVal.bVal && rightVal.bVal;
+			return retVal;
+		case T_OP_OR:
+			leftVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
+			rightVal.bVal = convertToBoolean(ctx, p->opr.op[1]->type1, interpret(ctx, p->opr.op[1]));
+			retVal.bVal = leftVal.bVal || rightVal.bVal;
+			return retVal;
+		case T_OP_NOT:
+			retVal.bVal = convertToBoolean(ctx, p->opr.op[0]->type1, interpret(ctx, p->opr.op[0]));
+			retVal.bVal = !retVal.bVal;
+			return retVal;
 		}
+	}
 	}
 	return valZero;
 }
@@ -952,312 +952,312 @@ Valore GenThreeAddressCode(CompilerContext *ctx, nodeType *p)
 	rightVal.strVal = NULL;
 	rightVal.pArrayDef = NULL;
 
-    if (!p)
+	if (!p)
 	{
 		return valZero;
 	}
 
-    switch(p->type)
+	switch (p->type)
 	{
-    case typeConst:
-		{
-			ctx->g_t1 = p->type1;
+	case typeConst:
+	{
+		ctx->g_t1 = p->type1;
 
-			switch( p->type1 )
+		switch (p->type1)
+		{
+		case T_INTEGER:
+		case T_REAL:
+		case T_BOOLEAN:
+			retVal.strVal = (char *)malloc(sizeof(char) * strlen(p->con.lexeme) + 1);
+			if (!retVal.strVal)
 			{
-			case T_INTEGER:
-			case T_REAL:
-			case T_BOOLEAN:
-				retVal.strVal = (char*)malloc(sizeof(char)*strlen(p->con.lexeme)+1);
-				if ( !retVal.strVal )
+				printf("Error: out of memory.\n");
+				return valZero;
+			}
+			strcpy(retVal.strVal, p->con.lexeme);
+			break;
+		case T_STRING:
+			retVal.strVal = (char *)malloc(sizeof(char) * strlen(p->con.value.strVal) * 2 + 3);
+			if (!retVal.strVal)
+			{
+				printf("Error: out of memory.\n");
+				return valZero;
+			}
+			strcpy(retVal.strVal, "\"");
+			strcat(retVal.strVal, p->con.value.strVal);
+			strcat(retVal.strVal, "\"");
+			break;
+		}
+
+		return retVal;
+	}
+	break;
+	case typeId:
+	{
+		HashTable Dati;
+		if (scopeFind(ctx, &ctx->g_Scope, p->id.name, &Dati))
+		{
+			ctx->g_t1 = Dati.Tipo1;
+			retVal = Dati.Value;
+
+			if (Dati.Tipo0 == T_ARRAY)
+			{
+				int k;
+				int loc;
+				int size = 0;
+
+				if (Dati.Tipo1 == T_INTEGER)
+					size = sizeof(int);
+				else if (Dati.Tipo1 == T_REAL)
+					size = sizeof(double);
+				else if (Dati.Tipo1 == T_BOOLEAN)
+					size = sizeof(char);
+				else if (Dati.Tipo1 == T_STRING)
+					size = sizeof(char *);
+
+				retVal.strVal = (char *)malloc(sizeof(char) * strlen(p->id.name) + 256);
+				if (!retVal.strVal)
 				{
 					printf("Error: out of memory.\n");
 					return valZero;
 				}
-				strcpy(retVal.strVal, p->con.lexeme);
-				break;
-			case T_STRING:
-				retVal.strVal = (char*)malloc(sizeof(char)*strlen(p->con.value.strVal)*2+3);
-				if ( !retVal.strVal )
+				strcpy(retVal.strVal, p->id.name);
+
+				if (Dati.Value.pArrayDef->countIndexes == 1)
 				{
-					printf("Error: out of memory.\n");
-					return valZero;
-				}
-				strcpy(retVal.strVal, "\"");
-				strcat(retVal.strVal, p->con.value.strVal);
-				strcat(retVal.strVal, "\"");
-				break;
-			}
-
-			return retVal;
-		}
-		break;
-    case typeId:
-		{
-			HashTable Dati;
-			if ( scopeFind(ctx, &ctx->g_Scope, p->id.name, &Dati) )
-			{
-				ctx->g_t1 = Dati.Tipo1;
-				retVal = Dati.Value;
-
-				if ( Dati.Tipo0 == T_ARRAY )
-				{
-					int k;
-					int loc;
-					int size = 0;
-
-					if ( Dati.Tipo1 == T_INTEGER )
-						size = sizeof(int);
-					else if ( Dati.Tipo1 == T_REAL )
-						size = sizeof(double);
-					else if ( Dati.Tipo1 == T_BOOLEAN )
-						size = sizeof(char);
-					else if ( Dati.Tipo1 == T_STRING )
-						size = sizeof(char*);
-
-					retVal.strVal = (char*)malloc(sizeof(char)*strlen(p->id.name)+256);
-					if ( !retVal.strVal )
-					{
-						printf("Error: out of memory.\n");
-						return valZero;
-					}
-					strcpy(retVal.strVal, p->id.name);
-
-					if ( Dati.Value.pArrayDef->countIndexes == 1 )
-					{
-						leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[0]);
-						sprintf(szTemp, "t%d", ctx->g_temp++);
-						printf("%s = %s * %d\n", szTemp, leftVal.strVal, size);
-						strcpy(retVal.strVal, szTemp);
-						sprintf(szTemp, "t%d", ctx->g_temp++);
-						printf("%s = %s[%s]\n", szTemp, p->id.name, retVal.strVal);
-						strcpy(retVal.strVal, szTemp);
-					}
-					else
-					{
-						loc = size * Dati.Value.pArrayDef->sizes[1];
-
-						leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[0]);
-						sprintf(szTemp, "t%d", ctx->g_temp++);
-						printf("%s = %s * %d\n", szTemp, leftVal.strVal, loc);
-						strcpy(retVal.strVal, szTemp);
-
-						for ( k = 1; k < Dati.Value.pArrayDef->countIndexes; k++ )
-						{
-							if ( k < Dati.Value.pArrayDef->countIndexes - 1 )
-								loc = size * Dati.Value.pArrayDef->sizes[k+1];
-							else
-								loc = size;
-
-							leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[k]);
-							sprintf(szTemp, "t%d", ctx->g_temp++);
-							strcpy(szTemp2, szTemp);
-							printf("%s = %s * %d\n", szTemp, leftVal.strVal, loc);
-							sprintf(szTemp, "t%d", ctx->g_temp++);
-							printf("%s = %s + %s\n", szTemp, retVal.strVal, szTemp2);
-						}
-
-						strcpy(retVal.strVal, szTemp);
-						sprintf(szTemp, "t%d", ctx->g_temp++);
-
-						printf("%s = %s[%s]\n", szTemp, p->id.name, retVal.strVal);
-						strcpy(retVal.strVal, szTemp);
-					}
-				}
-				else // Dati.Tipo0 == T_SIMPLE
-				{
-					retVal.strVal = (char*)malloc(sizeof(char)*strlen(p->id.name)+1);
-					if ( !retVal.strVal )
-					{
-						printf("Error: out of memory.\n");
-						return valZero;
-					}
-					strcpy(retVal.strVal, p->id.name);
-				}
-			}
-			else
-			{
-				printf("Error: X identifier '%s' not declared\n", p->id.name);
-				ctx->g_t1 = T_INTEGER;
-				retVal = valZero;
-			}
-
-			//printf("array ref: %s\n", retVal.strVal);
-
-			return retVal;
-		}
-		break;
-    case typeOperator:
-		{
-			switch(p->opr.oper)
-			{
-			case T_KW_WHILE:
-				printf("L%03d:\n", label1 = ctx->g_label++);
-				retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				printf("if not %s goto L%03d\n", retVal.strVal, label2 = ctx->g_label++);
-				retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-				printf("goto L%03d\n", label1);
-				printf("L%03d:\n", label2);
-				return retVal;
-			case T_KW_DO: // do-while
-				printf("L%03d:\n", label1 = ctx->g_label++);
-				retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-				printf("if %s goto L%03d\n", retVal.strVal, label1);
-				return retVal;
-			case T_KW_IF:
-				retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				if (p->opr.nops > 2)
-				{
-					// if else
-					printf("ifFalse %s goto L%03d\n", retVal.strVal, label1 = ctx->g_label++);
-					GenThreeAddressCode(ctx, p->opr.op[1]);
-					printf("goto L%03d\n", label2 = ctx->g_label++);
-					printf("L%03d:\n", label1);
-					retVal = GenThreeAddressCode(ctx, p->opr.op[2]);
-					printf("L%03d:\n", label2);
+					leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[0]);
+					sprintf(szTemp, "t%d", ctx->g_temp++);
+					printf("%s = %s * %d\n", szTemp, leftVal.strVal, size);
+					strcpy(retVal.strVal, szTemp);
+					sprintf(szTemp, "t%d", ctx->g_temp++);
+					printf("%s = %s[%s]\n", szTemp, p->id.name, retVal.strVal);
+					strcpy(retVal.strVal, szTemp);
 				}
 				else
 				{
-					// if
-					printf("ifFalse %s goto L%03d\n", retVal.strVal, label1 = ctx->g_label++);
-					retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-					printf("L%03d:\n", label1);
+					loc = size * Dati.Value.pArrayDef->sizes[1];
+
+					leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[0]);
+					sprintf(szTemp, "t%d", ctx->g_temp++);
+					printf("%s = %s * %d\n", szTemp, leftVal.strVal, loc);
+					strcpy(retVal.strVal, szTemp);
+
+					for (k = 1; k < Dati.Value.pArrayDef->countIndexes; k++)
+					{
+						if (k < Dati.Value.pArrayDef->countIndexes - 1)
+							loc = size * Dati.Value.pArrayDef->sizes[k + 1];
+						else
+							loc = size;
+
+						leftVal = GenThreeAddressCode(ctx, p->id.value.pArrayDef->indexes[k]);
+						sprintf(szTemp, "t%d", ctx->g_temp++);
+						strcpy(szTemp2, szTemp);
+						printf("%s = %s * %d\n", szTemp, leftVal.strVal, loc);
+						sprintf(szTemp, "t%d", ctx->g_temp++);
+						printf("%s = %s + %s\n", szTemp, retVal.strVal, szTemp2);
+					}
+
+					strcpy(retVal.strVal, szTemp);
+					sprintf(szTemp, "t%d", ctx->g_temp++);
+
+					printf("%s = %s[%s]\n", szTemp, p->id.name, retVal.strVal);
+					strcpy(retVal.strVal, szTemp);
 				}
-				return retVal;
-			case T_KW_PRINT:
-				retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				printf("print %s\n", retVal.strVal);
-				return retVal;
-			case T_KW_READ:
-				retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				printf("read %s\n", retVal.strVal);
-				return retVal;
-			case T_STMT_LIST:
-				GenThreeAddressCode(ctx, p->opr.op[0]);
-				return GenThreeAddressCode(ctx, p->opr.op[1]);
-			case T_CODE_BLOCK:
-				return GenThreeAddressCode(ctx, p->opr.op[0]);
-			case T_OP_ASSIGN:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				printf("%s = %s\n", leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_UMINUS:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = neg %s\n", szTemp, leftVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_PLUS:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s + %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_MINUS:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s - %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_MULT:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s * %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_DIV:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s / %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_LT:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s < %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_GT:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s > %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_GE:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s >= %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_LE:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s <= %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_NE:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s != %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_EQ:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s == %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_AND:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s and %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_OR:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
-
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = %s or %s\n", szTemp, leftVal.strVal, rightVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
-			case T_OP_NOT:
-				leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
-				sprintf(szTemp, "t%d", ctx->g_temp++);
-				printf("%s = not %s\n", szTemp, leftVal.strVal);
-				retVal.strVal = szTemp;
-				return retVal;
+			}
+			else // Dati.Tipo0 == T_SIMPLE
+			{
+				retVal.strVal = (char *)malloc(sizeof(char) * strlen(p->id.name) + 1);
+				if (!retVal.strVal)
+				{
+					printf("Error: out of memory.\n");
+					return valZero;
+				}
+				strcpy(retVal.strVal, p->id.name);
 			}
 		}
-		break;
-    }
-    return valZero;
+		else
+		{
+			printf("Error: X identifier '%s' not declared\n", p->id.name);
+			ctx->g_t1 = T_INTEGER;
+			retVal = valZero;
+		}
+
+		// printf("array ref: %s\n", retVal.strVal);
+
+		return retVal;
+	}
+	break;
+	case typeOperator:
+	{
+		switch (p->opr.oper)
+		{
+		case T_KW_WHILE:
+			printf("L%03d:\n", label1 = ctx->g_label++);
+			retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			printf("if not %s goto L%03d\n", retVal.strVal, label2 = ctx->g_label++);
+			retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+			printf("goto L%03d\n", label1);
+			printf("L%03d:\n", label2);
+			return retVal;
+		case T_KW_DO: // do-while
+			printf("L%03d:\n", label1 = ctx->g_label++);
+			retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+			printf("if %s goto L%03d\n", retVal.strVal, label1);
+			return retVal;
+		case T_KW_IF:
+			retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			if (p->opr.nops > 2)
+			{
+				// if else
+				printf("ifFalse %s goto L%03d\n", retVal.strVal, label1 = ctx->g_label++);
+				GenThreeAddressCode(ctx, p->opr.op[1]);
+				printf("goto L%03d\n", label2 = ctx->g_label++);
+				printf("L%03d:\n", label1);
+				retVal = GenThreeAddressCode(ctx, p->opr.op[2]);
+				printf("L%03d:\n", label2);
+			}
+			else
+			{
+				// if
+				printf("ifFalse %s goto L%03d\n", retVal.strVal, label1 = ctx->g_label++);
+				retVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+				printf("L%03d:\n", label1);
+			}
+			return retVal;
+		case T_KW_PRINT:
+			retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			printf("print %s\n", retVal.strVal);
+			return retVal;
+		case T_KW_READ:
+			retVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			printf("read %s\n", retVal.strVal);
+			return retVal;
+		case T_STMT_LIST:
+			GenThreeAddressCode(ctx, p->opr.op[0]);
+			return GenThreeAddressCode(ctx, p->opr.op[1]);
+		case T_CODE_BLOCK:
+			return GenThreeAddressCode(ctx, p->opr.op[0]);
+		case T_OP_ASSIGN:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			printf("%s = %s\n", leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_UMINUS:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = neg %s\n", szTemp, leftVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_PLUS:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s + %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_MINUS:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s - %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_MULT:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s * %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_DIV:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s / %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_LT:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s < %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_GT:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s > %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_GE:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s >= %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_LE:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s <= %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_NE:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s != %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_EQ:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s == %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_AND:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s and %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_OR:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			rightVal = GenThreeAddressCode(ctx, p->opr.op[1]);
+
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = %s or %s\n", szTemp, leftVal.strVal, rightVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		case T_OP_NOT:
+			leftVal = GenThreeAddressCode(ctx, p->opr.op[0]);
+			sprintf(szTemp, "t%d", ctx->g_temp++);
+			printf("%s = not %s\n", szTemp, leftVal.strVal);
+			retVal.strVal = szTemp;
+			return retVal;
+		}
+	}
+	break;
+	}
+	return valZero;
 }
 
 /*
@@ -1339,24 +1339,24 @@ int main(int argc, char **argv)
 	int genJVM = 0;
 	int gen_x86_64 = 0;
 	int gen_win64 = 0;
-	
+
 	int i;
 	int optLevel = -1;
 
 	nodeType *pTree = NULL;
 
-	if ( argc < 2 )
+	if (argc < 2)
 	{
 		printf("Please specify a file name.\n");
 		return -1;
 	}
-	
+
 	if (argc == 2 && strcmp(argv[1], "--version") == 0)
-	{	
+	{
 		printf("%s %s\n", PACKAGE_NAME, PACKAGE_VERSION);
 		return 0;
 	}
-	
+
 	for (i = 2; i < argc; i++)
 	{
 		if (strcmp(argv[i], "tac") == 0)
@@ -1378,47 +1378,48 @@ int main(int argc, char **argv)
 	}
 
 	if (optLevel < 0)
-		optLevel = ( genJVM | gen_x86_64 | gen_win64 ) ? 3 : 0;
-	
+		optLevel = (genJVM | gen_x86_64 | gen_win64) ? 3 : 0;
+
 	scopeInit(&ctx, &ctx.g_Scope);
 
-	//printf("\n");
+	// printf("\n");
 	ret = Parse(&ctx, argv[1], &pTree, genTAC, genJVM);
 	printf("\n");
-	
-	if ( ret && pTree )
+
+	if (ret && pTree)
 	{
-		if ( genTAC )
+		if (genTAC)
 		{
 			// tacGenerate it handles init, build, print, and free internally
 			tacGenerate(&ctx, pTree, &ctx.g_Scope, optLevel);
 		}
-		else if ( genJVM )
+		else if (genJVM)
 		{
 			jvmStart(&ctx, argv[1], &pTree, &ctx.g_Scope, optLevel);
 		}
-		else if ( gen_x86_64 || gen_win64 ) 
+		else if (gen_x86_64 || gen_win64)
 		{
 			// 1. Local management of TACList (just like jvm.c does)
 			TACList tac;
 			tacInit(&ctx, &tac);
 			tacBuild(&ctx, &pTree, &ctx.g_Scope, optLevel, &tac);
-			
+
 			// 2. Extract base name from input file (e.g., "test.prg" -> "test")
 			char base_name[256];
 			strncpy(base_name, argv[1], sizeof(base_name) - 5); // Leave room for ".asm" and '\0'
 			base_name[sizeof(base_name) - 5] = '\0';
 			char *dot = strrchr(base_name, '.');
-			if (dot) *dot = '\0'; // Removes the extension
+			if (dot)
+				*dot = '\0'; // Removes the extension
 
 			// 3. Generate .asm file (size 260 to avoid truncation warnings)
-			char out_file[260]; 
+			char out_file[260];
 			snprintf(out_file, sizeof(out_file), "%s.asm", base_name);
-			
+
 			// 4. Call backend
 			x86_64Generate(&ctx, &tac, &ctx.g_Scope, out_file, gen_win64);
 			printf("Assembly code successfully generated in: %s\n", out_file);
-			
+
 			// 5. Clean up memory
 			tacFree(&ctx, &tac);
 		}
@@ -1429,16 +1430,15 @@ int main(int argc, char **argv)
 		}
 	}
 
-	//printf("\n");
-	
+	// printf("\n");
+
 	ctx_interp_cleanup(&ctx);
 
 	scopeFree(&ctx, &ctx.g_Scope);
 	freeNode(&ctx, pTree);
-	
+
 	return 0;
 }
-
 
 /*
 int main(int argc, char **argv)

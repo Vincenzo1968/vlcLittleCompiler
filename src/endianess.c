@@ -23,7 +23,7 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
-#  include "config.h"
+#include "config.h"
 #endif
 
 #include "context.h"
@@ -36,9 +36,9 @@ char isBigEndian(CompilerContext *ctx)
 	unsigned short i = 0xABCD;
 	unsigned char *buff;
 
-	buff = (unsigned char*)&i;
+	buff = (unsigned char *)&i;
 
-	if( buff[0] == 0xAB )
+	if (buff[0] == 0xAB)
 		return 1;
 
 	return 0;

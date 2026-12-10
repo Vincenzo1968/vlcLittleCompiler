@@ -23,7 +23,7 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
-#  include "config.h"
+#include "config.h"
 #endif
 
 #include <stdio.h>
@@ -38,85 +38,85 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 nodeType *con(CompilerContext *ctx, enumTipo1 t1, char *lexeme, Valore value)
 {
 	(void)ctx;
-    nodeType *p = NULL;
-    size_t nodeSize;
+	nodeType *p = NULL;
+	size_t nodeSize;
 
-    nodeSize = sizeof(nodeType);
-    if ((p = malloc(nodeSize)) == NULL)
+	nodeSize = sizeof(nodeType);
+	if ((p = malloc(nodeSize)) == NULL)
 	{
 		printf("Error: out of memory.\n");
 		return NULL;
 	}
 
-    p->type = typeConst;
+	p->type = typeConst;
 	p->type0 = T_SIMPLE;
 	p->type1 = t1;
 	p->type2 = T_CONST;
 	p->con.value = value;
 
-	if ( lexeme != NULL )
+	if (lexeme != NULL)
 		strcpy(p->con.lexeme, lexeme);
 	else
 		strcpy(p->con.lexeme, "");
 
-    return p;
+	return p;
 }
 
 nodeType *id(CompilerContext *ctx, char *name, char *uniqueName, enumTipo0 t0, enumTipo1 t1, enumTipo2 t2, Valore value, char bInizializzato)
 {
 	(void)ctx;
-    nodeType *p = NULL;
-    size_t nodeSize;
+	nodeType *p = NULL;
+	size_t nodeSize;
 
-    nodeSize = sizeof(nodeType);
-    if ((p = malloc(nodeSize)) == NULL)
+	nodeSize = sizeof(nodeType);
+	if ((p = malloc(nodeSize)) == NULL)
 	{
 		printf("Error: out of memory.\n");
 		return NULL;
 	}
 
-    p->type = typeId;
+	p->type = typeId;
 	p->type0 = t0;
 	p->type1 = t1;
 	p->type2 = t2;
-	p->id.name = (char*)malloc(sizeof(char)*strlen(name)+1);
+	p->id.name = (char *)malloc(sizeof(char) * strlen(name) + 1);
 	strcpy(p->id.name, name);
-	p->id.uniqueName = (char*)malloc(sizeof(char)*strlen(uniqueName)+1);
+	p->id.uniqueName = (char *)malloc(sizeof(char) * strlen(uniqueName) + 1);
 	strcpy(p->id.uniqueName, uniqueName);
 	p->id.value = value;
 	p->id.bInizializzato = bInizializzato;
 
-    return p;
+	return p;
 }
 
 nodeType *opr(CompilerContext *ctx, int oper, int nops, ...)
 {
 	(void)ctx;
-    va_list ap;
-    nodeType *p = NULL;
-    size_t nodeSize;
-    int i;
+	va_list ap;
+	nodeType *p = NULL;
+	size_t nodeSize;
+	int i;
 
-	size_t oprSize = offsetof(nodeType, opr.op) + (size_t)nops * sizeof(nodeType*);
+	size_t oprSize = offsetof(nodeType, opr.op) + (size_t)nops * sizeof(nodeType *);
 	nodeSize = (oprSize > sizeof(nodeType)) ? oprSize : sizeof(nodeType);
 
-    if ((p = malloc(nodeSize)) == NULL)
+	if ((p = malloc(nodeSize)) == NULL)
 	{
 		printf("Error: out of memory.\n");
 		return NULL;
 	}
-	
+
 	p->type0 = 0;
 	p->type1 = 0;
 	p->type2 = 0;
-    p->type = typeOperator;
-    p->opr.oper = oper;
-    p->opr.nops = nops;
-    va_start(ap, nops);
-    for (i = 0; i < nops; i++)
-        p->opr.op[i] = va_arg(ap, nodeType*);
-    va_end(ap);
-    return p;
+	p->type = typeOperator;
+	p->opr.oper = oper;
+	p->opr.nops = nops;
+	va_start(ap, nops);
+	for (i = 0; i < nops; i++)
+		p->opr.op[i] = va_arg(ap, nodeType *);
+	va_end(ap);
+	return p;
 }
 
 nodeType *oprN(CompilerContext *ctx, int oper, int nops, nodeType **ops)
@@ -125,7 +125,7 @@ nodeType *oprN(CompilerContext *ctx, int oper, int nops, nodeType **ops)
 	nodeType *p = NULL;
 	size_t nodeSize;
 	int i;
-	size_t oprSize = offsetof(nodeType, opr.op) + (size_t)nops * sizeof(nodeType*);
+	size_t oprSize = offsetof(nodeType, opr.op) + (size_t)nops * sizeof(nodeType *);
 	nodeSize = (oprSize > sizeof(nodeType)) ? oprSize : sizeof(nodeType);
 
 	if ((p = malloc(nodeSize)) == NULL)
@@ -147,29 +147,29 @@ nodeType *oprN(CompilerContext *ctx, int oper, int nops, nodeType **ops)
 
 void freeNode(CompilerContext *ctx, nodeType *p)
 {
-    int i;
+	int i;
 
-    if (!p)
+	if (!p)
 		return;
 
-    if (p->type == typeOperator)
+	if (p->type == typeOperator)
 	{
-        for (i = 0; i < p->opr.nops; i++)
-            freeNode(ctx, p->opr.op[i]);
-    }
+		for (i = 0; i < p->opr.nops; i++)
+			freeNode(ctx, p->opr.op[i]);
+	}
 
-	if ( p->type == typeId )
+	if (p->type == typeId)
 	{
 		// name and uniqueName are malloc'd in id() (ast.c):
-		// they belong to the AST node, so freeNode frees them. 
+		// they belong to the AST node, so freeNode frees them.
 		free(p->id.name);
 		free(p->id.uniqueName);
 
-		if ( p->type0 == T_ARRAY && p->id.value.pArrayDef != NULL )
+		if (p->type0 == T_ARRAY && p->id.value.pArrayDef != NULL)
 		{
-			if ( p->id.value.pArrayDef->indexes != NULL )
+			if (p->id.value.pArrayDef->indexes != NULL)
 			{
-				for ( i = 0; i < p->id.value.pArrayDef->countIndexes; i++ )
+				for (i = 0; i < p->id.value.pArrayDef->countIndexes; i++)
 				{
 					freeNode(ctx, p->id.value.pArrayDef->indexes[i]);
 				}
@@ -181,12 +181,12 @@ void freeNode(CompilerContext *ctx, nodeType *p)
 		}
 	}
 
-	if ( p->type == typeConst && p->type1 == T_STRING )
+	if (p->type == typeConst && p->type1 == T_STRING)
 	{
 		// strVal of the string constant is malloc'd in expr4():
 		// It belongs to the AST. free(NULL) is safe regardless.
 		free(p->con.value.strVal);
 	}
 
-    free (p);
+	free(p);
 }

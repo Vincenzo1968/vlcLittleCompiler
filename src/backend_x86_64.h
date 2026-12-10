@@ -36,38 +36,48 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
  *   SLOT_GLOBAL   in static memory (.bss), label g_<name>
  *   SLOT_REFPARAM 'ref' parameter: the slot holds the address of the caller's variable
  *   SLOT_ARRPARAM array parameter: the slot holds the base address of the caller's array */
-enum { SLOT_FRAME = 0, SLOT_GLOBAL, SLOT_REFPARAM, SLOT_ARRPARAM };
+enum
+{
+	SLOT_FRAME = 0,
+	SLOT_GLOBAL,
+	SLOT_REFPARAM,
+	SLOT_ARRPARAM
+};
 
-typedef struct {
-    char *name;
-    int offset;        // Offset rispetto a rbp
-    enumTipo1 type1;
-    int kind;          // SLOT_*
+typedef struct
+{
+	char *name;
+	int offset; // Offset rispetto a rbp
+	enumTipo1 type1;
+	int kind; // SLOT_*
 } VarSlot;
 
 /* Global variables: shared across all functions. */
-typedef struct {
-    char *name;
-    enumTipo1 type1;
-    int bytes;
+typedef struct
+{
+	char *name;
+	enumTipo1 type1;
+	int bytes;
 } GlobalVar;
 
-typedef struct {
-    GlobalVar *items;
-    int count;
-    int capacity;
-    int lbl;           // counter for local labels (.Lnn), unique across the file
+typedef struct
+{
+	GlobalVar *items;
+	int count;
+	int capacity;
+	int lbl; // counter for local labels (.Lnn), unique across the file
 } GlobalTable;
 
-typedef struct {
-    VarSlot *items;
-    int count;
-    int capacity;
-    int current_offset; // Starts at -8 and decreases by 8
-    GlobalTable *gt;
+typedef struct
+{
+	VarSlot *items;
+	int count;
+	int capacity;
+	int current_offset; // Starts at -8 and decreases by 8
+	GlobalTable *gt;
 } VarTable;
 
-/* 
+/*
  * Generates x86_64 assembly code (NASM syntax) from TAC.
  * The output file can be assembled and linked using:
  *   nasm -f elf64 output.asm -o output.o

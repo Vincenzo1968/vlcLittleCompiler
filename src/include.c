@@ -30,7 +30,7 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
  * include guard); a circular inclusion is an error. For every line of the expanded text, the original
  * file and line number are preserved, ensuring that diagnostic messages (printed via diag_printf)
  * point to the correct file.
-*/
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -48,17 +48,19 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 
 #define INC_MAX_DEPTH 32
 
-typedef struct {
+typedef struct
+{
 	char *s;
 	size_t n, cap;
 } Out;
 
-typedef struct {
+typedef struct
+{
 	CompilerContext *ctx;
 	Out out;
 	LineMap *map;
 	int capLines;
-	char **canonDone;   /* file gia' incluso (percorsi canonici) */
+	char **canonDone; /* file gia' incluso (percorsi canonici) */
 	int ndone, capDone;
 	char *active[INC_MAX_DEPTH + 1];
 	int nactive;
@@ -76,12 +78,15 @@ static int expandText(Inc *st, const char *text, const char *display, const char
 
 static void outAdd(Out *o, const char *p, size_t len)
 {
-	if (o->n + len + 1 > o->cap) {
+	if (o->n + len + 1 > o->cap)
+	{
 		size_t nc = o->cap ? o->cap * 2 : 1024;
 		char *ns;
-		while (nc < o->n + len + 1) nc *= 2;
+		while (nc < o->n + len + 1)
+			nc *= 2;
 		ns = (char *)realloc(o->s, nc);
-		if (!ns) return;
+		if (!ns)
+			return;
 		o->s = ns;
 		o->cap = nc;
 	}
@@ -93,7 +98,8 @@ static void outAdd(Out *o, const char *p, size_t len)
 static int mapAddFile(Inc *st, const char *name)
 {
 	char **nf = (char **)realloc(st->map->files, (size_t)(st->map->nfiles + 1) * sizeof(char *));
-	if (!nf) return -1;
+	if (!nf)
+		return -1;
 	st->map->files = nf;
 	st->map->files[st->map->nfiles] = strdup(name);
 	return st->map->nfiles++;
@@ -101,14 +107,17 @@ static int mapAddFile(Inc *st, const char *name)
 
 static int mapAddLine(Inc *st, int fileIdx, int line)
 {
-	if (st->map->nlines + 1 >= st->capLines) {
+	if (st->map->nlines + 1 >= st->capLines)
+	{
 		int nc = st->capLines ? st->capLines * 2 : 1024;
 		int *a = (int *)realloc(st->map->fileIdx, (size_t)nc * sizeof(int));
 		int *b;
-		if (!a) return 0;
+		if (!a)
+			return 0;
 		st->map->fileIdx = a;
 		b = (int *)realloc(st->map->origLine, (size_t)nc * sizeof(int));
-		if (!b) return 0;
+		if (!b)
+			return 0;
 		st->map->origLine = b;
 		st->capLines = nc;
 	}
@@ -124,13 +133,26 @@ static char *readWholeFile(const char *path)
 	long sz;
 	char *buf;
 	size_t rd;
-	if (!fp) return NULL;
-	if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); return NULL; }
+	if (!fp)
+		return NULL;
+	if (fseek(fp, 0, SEEK_END) != 0)
+	{
+		fclose(fp);
+		return NULL;
+	}
 	sz = ftell(fp);
-	if (sz < 0) { fclose(fp); return NULL; }
+	if (sz < 0)
+	{
+		fclose(fp);
+		return NULL;
+	}
 	fseek(fp, 0, SEEK_SET);
 	buf = (char *)malloc((size_t)sz + 1);
-	if (!buf) { fclose(fp); return NULL; }
+	if (!buf)
+	{
+		fclose(fp);
+		return NULL;
+	}
 	rd = fread(buf, 1, (size_t)sz, fp);
 	buf[rd] = '\0';
 	fclose(fp);
@@ -141,24 +163,35 @@ static char *readWholeFile(const char *path)
 static int parseDirective(const char *line, size_t len, char *name, size_t nameSize)
 {
 	size_t i = 0, k = 0;
-	while (i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-	if (i >= len || line[i] != '#') return 0;
+	while (i < len && (line[i] == ' ' || line[i] == '\t'))
+		i++;
+	if (i >= len || line[i] != '#')
+		return 0;
 	i++;
-	while (i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-	if (len - i < 7 || strncmp(line + i, "include", 7) != 0) return 0;
+	while (i < len && (line[i] == ' ' || line[i] == '\t'))
+		i++;
+	if (len - i < 7 || strncmp(line + i, "include", 7) != 0)
+		return 0;
 	i += 7;
-	while (i < len && (line[i] == ' ' || line[i] == '\t')) i++;
-	if (i >= len || line[i] != '"') return -1; /* direttiva malformata */
+	while (i < len && (line[i] == ' ' || line[i] == '\t'))
+		i++;
+	if (i >= len || line[i] != '"')
+		return -1; /* direttiva malformata */
 	i++;
-	while (i < len && line[i] != '"') {
-		if (k + 1 >= nameSize) return -1;
+	while (i < len && line[i] != '"')
+	{
+		if (k + 1 >= nameSize)
+			return -1;
 		name[k++] = line[i++];
 	}
-	if (i >= len) return -1;
+	if (i >= len)
+		return -1;
 	name[k] = '\0';
 	i++;
-	while (i < len && (line[i] == ' ' || line[i] == '\t' || line[i] == '\r')) i++;
-	if (i < len && !(line[i] == '/' && i + 1 < len && line[i + 1] == '/')) return -1;
+	while (i < len && (line[i] == ' ' || line[i] == '\t' || line[i] == '\r'))
+		i++;
+	if (i < len && !(line[i] == '/' && i + 1 < len && line[i + 1] == '/'))
+		return -1;
 	return k > 0 ? 1 : -1;
 }
 
@@ -171,18 +204,26 @@ static int includeFile(Inc *st, const char *fromDisplay, int fromLine, const cha
 	int i, ok;
 
 	/* path relative to the directory of the file that includes it */
-	if (name[0] == '/') {
+	if (name[0] == '/')
+	{
 		snprintf(disp, sizeof(disp), "%s", name);
-	} else {
+	}
+	else
+	{
 		const char *slash = strrchr(fromDisplay, '/');
 		size_t dirLen = slash ? (size_t)(slash - fromDisplay) : 0;
-		if (slash && dirLen + 1 + strlen(name) < sizeof(disp)) {
+		if (slash && dirLen + 1 + strlen(name) < sizeof(disp))
+		{
 			memcpy(disp, fromDisplay, dirLen);
 			disp[dirLen] = '/';
 			strcpy(disp + dirLen + 1, name);
-		} else if (!slash && strlen(name) < sizeof(disp)) {
+		}
+		else if (!slash && strlen(name) < sizeof(disp))
+		{
 			strcpy(disp, name);
-		} else {
+		}
+		else
+		{
 			printf("%s: Line %d: Include error. Path too long for '%s'.\n", fromDisplay, fromLine, name);
 			st->ctx->g_numErrors++;
 			return 0;
@@ -190,13 +231,15 @@ static int includeFile(Inc *st, const char *fromDisplay, int fromLine, const cha
 	}
 	snprintf(path, sizeof(path), "%s", disp);
 
-	if (!realpath(path, canon)) {
+	if (!realpath(path, canon))
+	{
 		printf("%s: Line %d: Include error. Cannot open file '%s'.\n", fromDisplay, fromLine, name);
 		st->ctx->g_numErrors++;
 		return 0;
 	}
 	for (i = 0; i < st->nactive; i++)
-		if (strcmp(st->active[i], canon) == 0) {
+		if (strcmp(st->active[i], canon) == 0)
+		{
 			printf("%s: Line %d: Include error. Circular inclusion of '%s'.\n", fromDisplay, fromLine, name);
 			st->ctx->g_numErrors++;
 			return 0;
@@ -204,13 +247,15 @@ static int includeFile(Inc *st, const char *fromDisplay, int fromLine, const cha
 	for (i = 0; i < st->ndone; i++)
 		if (strcmp(st->canonDone[i], canon) == 0)
 			return 1; /* gia' incluso: ignorato */
-	if (depth >= INC_MAX_DEPTH) {
+	if (depth >= INC_MAX_DEPTH)
+	{
 		printf("%s: Line %d: Include error. Includes nested too deeply.\n", fromDisplay, fromLine);
 		st->ctx->g_numErrors++;
 		return 0;
 	}
 	text = readWholeFile(path);
-	if (!text) {
+	if (!text)
+	{
 		printf("%s: Line %d: Include error. Cannot read file '%s'.\n", fromDisplay, fromLine, name);
 		st->ctx->g_numErrors++;
 		return 0;
@@ -226,26 +271,37 @@ static int expandText(Inc *st, const char *text, const char *display, const char
 	const char *p = text;
 	char *myCanon = strdup(canon);
 
-	if (fileIdx < 0 || !myCanon) { free(myCanon); return 0; }
+	if (fileIdx < 0 || !myCanon)
+	{
+		free(myCanon);
+		return 0;
+	}
 	st->active[st->nactive++] = myCanon;
 
-	while (*p && ok) {
+	while (*p && ok)
+	{
 		const char *eol = strchr(p, '\n');
 		size_t len = eol ? (size_t)(eol - p) : strlen(p);
 		char name[PATH_MAX];
 		int d = parseDirective(p, len, name, sizeof(name));
 
-		if (d == 1) {
+		if (d == 1)
+		{
 			st->usedInclude = 1;
 			ok = includeFile(st, display, lineNo, name, depth);
-		} else if (d == -1) {
+		}
+		else if (d == -1)
+		{
 			printf("%s: Line %d: Include error. Malformed #include directive (expected: #include \"file\").\n", display, lineNo);
 			st->ctx->g_numErrors++;
 			ok = 0;
-		} else {
+		}
+		else
+		{
 			outAdd(&st->out, p, len);
 			outAdd(&st->out, "\n", 1);
-			if (!mapAddLine(st, fileIdx, lineNo)) ok = 0;
+			if (!mapAddLine(st, fileIdx, lineNo))
+				ok = 0;
 		}
 		lineNo++;
 		p = eol ? eol + 1 : p + len;
@@ -253,16 +309,24 @@ static int expandText(Inc *st, const char *text, const char *display, const char
 
 	st->nactive--;
 	/* file completed: a later #include of the same file is ignored */
-	if (ok) {
-		if (st->ndone >= st->capDone) {
+	if (ok)
+	{
+		if (st->ndone >= st->capDone)
+		{
 			int nc = st->capDone ? st->capDone * 2 : 8;
 			char **nd = (char **)realloc(st->canonDone, (size_t)nc * sizeof(char *));
-			if (!nd) { free(myCanon); return 0; }
+			if (!nd)
+			{
+				free(myCanon);
+				return 0;
+			}
 			st->canonDone = nd;
 			st->capDone = nc;
 		}
 		st->canonDone[st->ndone++] = myCanon;
-	} else {
+	}
+	else
+	{
 		free(myCanon);
 	}
 	return ok;
@@ -275,27 +339,36 @@ int includeExpand(CompilerContext *ctx, const char *mainFile, LineMap **pmap)
 	int ok, i;
 
 	*pmap = NULL;
-	if (!ctx->g_szInput || !strstr(ctx->g_szInput, "#include")) return 1;
+	if (!ctx->g_szInput || !strstr(ctx->g_szInput, "#include"))
+		return 1;
 
 	memset(&st, 0, sizeof(st));
 	st.ctx = ctx;
 	st.map = (LineMap *)calloc(1, sizeof(LineMap));
-	if (!st.map) return 0;
-	if (!realpath(mainFile, canon)) snprintf(canon, sizeof(canon), "%s", mainFile);
+	if (!st.map)
+		return 0;
+	if (!realpath(mainFile, canon))
+		snprintf(canon, sizeof(canon), "%s", mainFile);
 
 	ok = expandText(&st, ctx->g_szInput, mainFile, canon, 0);
 
-	for (i = 0; i < st.ndone; i++) free(st.canonDone[i]);
+	for (i = 0; i < st.ndone; i++)
+		free(st.canonDone[i]);
 	free(st.canonDone);
 
-	if (ok && st.usedInclude && st.out.s) {
+	if (ok && st.usedInclude && st.out.s)
+	{
 		free(ctx->g_szInput);
 		ctx->g_szInput = st.out.s;
 		*pmap = st.map;
 		return 1;
 	}
 	free(st.out.s);
-	if (ok) { lineMapFree(st.map); return 1; }
+	if (ok)
+	{
+		lineMapFree(st.map);
+		return 1;
+	}
 	lineMapFree(st.map);
 	return 0;
 }
@@ -303,8 +376,10 @@ int includeExpand(CompilerContext *ctx, const char *mainFile, LineMap **pmap)
 void lineMapFree(LineMap *map)
 {
 	int i;
-	if (!map) return;
-	for (i = 0; i < map->nfiles; i++) free(map->files[i]);
+	if (!map)
+		return;
+	for (i = 0; i < map->nfiles; i++)
+		free(map->files[i]);
 	free(map->files);
 	free(map->fileIdx);
 	free(map->origLine);
@@ -333,25 +408,32 @@ int diag_printf(const char *fmt, ...)
 	va_copy(ap2, ap);
 	n = vsnprintf(small, sizeof(small), fmt, ap);
 	va_end(ap);
-	if (n >= (int)sizeof(small)) {
+	if (n >= (int)sizeof(small))
+	{
 		buf = (char *)malloc((size_t)n + 1);
-		if (buf) vsnprintf(buf, (size_t)n + 1, fmt, ap2);
-		else buf = small;
+		if (buf)
+			vsnprintf(buf, (size_t)n + 1, fmt, ap2);
+		else
+			buf = small;
 	}
 	va_end(ap2);
 
 	q = tl_map ? strstr(buf, "Line ") : NULL;
-	if (q && isdigit((unsigned char)q[5])) {
+	if (q && isdigit((unsigned char)q[5]))
+	{
 		char *end;
 		long ln = strtol(q + 5, &end, 10);
-		if (ln >= 1 && ln <= tl_map->nlines) {
+		if (ln >= 1 && ln <= tl_map->nlines)
+		{
 			res = printf("%.*s[%s] Line %d%s", (int)(q - buf), buf, tl_map->files[tl_map->fileIdx[ln]],
-			             tl_map->origLine[ln], end);
-			if (buf != small) free(buf);
+						 tl_map->origLine[ln], end);
+			if (buf != small)
+				free(buf);
 			return res;
 		}
 	}
 	res = fputs(buf, stdout) >= 0 ? (int)strlen(buf) : -1;
-	if (buf != small) free(buf);
+	if (buf != small)
+		free(buf);
 	return res;
 }

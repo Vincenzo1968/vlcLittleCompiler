@@ -20,17 +20,17 @@ You should have received a copy of the GNU General Public License
 along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 */
 
-
 #ifndef INCLUDE_H
 #define INCLUDE_H
 
 #include "context.h"
 
 /* Map from lines of the expanded source to the original (file, line). */
-typedef struct {
-	char **files;     /* file names, as written in the directives */
+typedef struct
+{
+	char **files; /* file names, as written in the directives */
 	int nfiles;
-	int *fileIdx;     /* per expanded line (1-based, index 0 unused) */
+	int *fileIdx; /* per expanded line (1-based, index 0 unused) */
 	int *origLine;
 	int nlines;
 } LineMap;

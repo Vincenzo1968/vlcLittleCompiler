@@ -23,12 +23,16 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #ifndef AST_H
 #define AST_H
 
-
 struct CompilerContext;
 typedef struct CompilerContext CompilerContext;
 #include "symtab.h"
 
-typedef enum { typeConst, typeId, typeOperator } nodeEnum;
+typedef enum
+{
+	typeConst,
+	typeId,
+	typeOperator
+} nodeEnum;
 
 /* constants */
 typedef struct
@@ -49,27 +53,27 @@ typedef struct
 /* operators */
 typedef struct
 {
-    int oper;                   /* operator */
-    int nops;  
-    int blockId;                /* number of operands */
-    struct nodeTypeTag *op[1];  /* operands (expandable) */
+	int oper; /* operator */
+	int nops;
+	int blockId;			   /* number of operands */
+	struct nodeTypeTag *op[1]; /* operands (expandable) */
 } operatorNodeType;
 
 typedef struct nodeTypeTag
 {
-    nodeEnum type;
-	enumTipo0 type0;			/* T_SIMPLE, T_ARRAY */
-	enumTipo1 type1;			/* T_INTEGER, T_REAL, T_STRING, T_BOOLEAN */
-	enumTipo2 type2;			/* T_CONST, T_VAR */
+	nodeEnum type;
+	enumTipo0 type0; /* T_SIMPLE, T_ARRAY */
+	enumTipo1 type1; /* T_INTEGER, T_REAL, T_STRING, T_BOOLEAN */
+	enumTipo2 type2; /* T_CONST, T_VAR */
 
-	// union must be the last entry in nodeType 
-	// because operNodeType can grow dynamically 
-    union
+	// union must be the last entry in nodeType
+	// because operNodeType can grow dynamically
+	union
 	{
-        constNodeType con;			/* constants */
-        idNodeType id;				/* identifiers */
-        operatorNodeType opr;		/* operators */
-    };
+		constNodeType con;	  /* constants */
+		idNodeType id;		  /* identifiers */
+		operatorNodeType opr; /* operators */
+	};
 } nodeType;
 
 /* prototypes */

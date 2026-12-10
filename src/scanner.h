@@ -23,7 +23,6 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #ifndef MYSCANNER_H
 #define MYSCANNER_H
 
-
 struct CompilerContext;
 typedef struct CompilerContext CompilerContext;
 typedef enum tagTokenType
@@ -32,20 +31,20 @@ typedef enum tagTokenType
 	T_UNKNOWN,
 	T_EOF,
 	T_ID,
-	//T_CHAR_LITERAL,
+	// T_CHAR_LITERAL,
 	T_STRING_LITERAL,
 	T_INT_LITERAL,
 	T_REAL_LITERAL,
-	T_OPAREN,		// '('
-	T_CPAREN,		// ')'
-	T_QOPAREN,		// '['
-	T_QCPAREN,		// ']'
-	//T_GOPAREN,		// '{'
-	//T_GCPAREN,		// '}'
-	//T_COLON,		// ':'
-	T_SEMICOLON,	// ';'
-	//T_DOT,			// '.'
-	T_COMMA,		// ','
+	T_OPAREN,  // '('
+	T_CPAREN,  // ')'
+	T_QOPAREN, // '['
+	T_QCPAREN, // ']'
+	// T_GOPAREN,		// '{'
+	// T_GCPAREN,		// '}'
+	// T_COLON,		// ':'
+	T_SEMICOLON, // ';'
+	// T_DOT,			// '.'
+	T_COMMA, // ','
 	T_KW_IF,
 	T_KW_ELSE,
 	T_KW_WHILE,
@@ -62,29 +61,29 @@ typedef enum tagTokenType
 	T_KW_TRUE,
 	T_KW_PRINT,
 	T_KW_READ,
-	T_OP_ASSIGN,	// '='
-	T_OP_AND,		// '&'
-	T_OP_OR,		// '|'
-	T_OP_NOT,		// '!'
-	T_OP_UMINUS,	// '-'
-	T_OP_LT,		// '<'
-	T_OP_LE,		// '<='
-	T_OP_EQ,		// '=='
-	T_OP_NE,		// '!='
-	T_OP_GT,		// '>'
-	T_OP_GE,		// '>='
-	T_OP_PLUS,		// '+'
-	T_OP_MINUS,		// '-'
-	T_OP_MULT,		// '*'
-	T_OP_DIV,		// '/'
+	T_OP_ASSIGN, // '='
+	T_OP_AND,	 // '&'
+	T_OP_OR,	 // '|'
+	T_OP_NOT,	 // '!'
+	T_OP_UMINUS, // '-'
+	T_OP_LT,	 // '<'
+	T_OP_LE,	 // '<='
+	T_OP_EQ,	 // '=='
+	T_OP_NE,	 // '!='
+	T_OP_GT,	 // '>'
+	T_OP_GE,	 // '>='
+	T_OP_PLUS,	 // '+'
+	T_OP_MINUS,	 // '-'
+	T_OP_MULT,	 // '*'
+	T_OP_DIV,	 // '/'
 	T_STMT_LIST,
 	T_CODE_BLOCK,
 	/* functions (appended at the end to preserve existing enum values) */
 	T_KW_VOID,
 	T_KW_REF,
 	T_KW_RETURN,
-	T_FUNC_CALL		// AST node: op[0] = id with name, op[1..] = arguments
-}TokenTypeEnum;
+	T_FUNC_CALL // AST node: op[0] = id with name, op[1..] = arguments
+} TokenTypeEnum;
 
 typedef struct tagToken
 {
@@ -101,7 +100,7 @@ typedef struct tagToken
 
 	int line;
 	int column;
-}Token;
+} Token;
 
 typedef enum tagStates
 {

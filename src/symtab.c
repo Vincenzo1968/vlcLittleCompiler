@@ -23,7 +23,7 @@ along with vlcLittleCompiler. If not, see <http://www.gnu.org/licenses/>.
 #define _POSIX_C_SOURCE 200809L
 
 #ifdef HAVE_CONFIG_H
-#  include "config.h"
+#include "config.h"
 #endif
 
 #include <stdio.h>
@@ -39,26 +39,26 @@ static int uniqueNameInUse(Scope *pScope, const char *cand);
 
 // -------------------------- HashTable -----------------------------------------
 
-HashTable* htNewNode(CompilerContext *ctx, char *Key, enumTipo0 t0, enumTipo1 t1, enumTipo2 t2, Valore v, char bInizializzato, char bDecl, int frameIndex)
+HashTable *htNewNode(CompilerContext *ctx, char *Key, enumTipo0 t0, enumTipo1 t1, enumTipo2 t2, Valore v, char bInizializzato, char bDecl, int frameIndex)
 {
 	(void)ctx;
 	HashTable *n = NULL;
 
-	n = (HashTable*)malloc(sizeof(HashTable));
+	n = (HashTable *)malloc(sizeof(HashTable));
 
-	if( n == NULL )
+	if (n == NULL)
 		return NULL;
 
-	n->Key = (char*)malloc(strlen(Key)+1);
-	if ( n->Key == NULL )
+	n->Key = (char *)malloc(strlen(Key) + 1);
+	if (n->Key == NULL)
 	{
 		free(n);
 		n = NULL;
 		return NULL;
 	}
 	strcpy(n->Key, Key);
-	n->uniqueName = (char*)malloc(strlen(Key)+1);
-	if ( n->uniqueName == NULL )
+	n->uniqueName = (char *)malloc(strlen(Key) + 1);
+	if (n->uniqueName == NULL)
 	{
 		free(n->Key);
 		free(n);
@@ -75,9 +75,9 @@ HashTable* htNewNode(CompilerContext *ctx, char *Key, enumTipo0 t0, enumTipo1 t1
 	n->isGlobal = 0;
 	n->next = NULL;
 
-	if ( t0 != T_ARRAY && !bInizializzato )
+	if (t0 != T_ARRAY && !bInizializzato)
 	{
-		switch(t1)
+		switch (t1)
 		{
 		case T_INTEGER:
 			n->Value.iVal = 0;
@@ -86,8 +86,8 @@ HashTable* htNewNode(CompilerContext *ctx, char *Key, enumTipo0 t0, enumTipo1 t1
 			n->Value.dblVal = 0.0;
 			break;
 		case T_STRING:
-			n->Value.strVal = (char*)malloc(sizeof(char)*1);
-			if ( ! n->Value.strVal )
+			n->Value.strVal = (char *)malloc(sizeof(char) * 1);
+			if (!n->Value.strVal)
 			{
 				free(n->uniqueName);
 				free(n->Key);
@@ -111,18 +111,18 @@ int htFind(CompilerContext *ctx, HashTable **pHashTable, char *Key, HashTable *p
 	int index = 0;
 	HashTable *t = NULL;
 	int a = 31415;
-	//int b = 27183;
+	// int b = 27183;
 	char *s = Key;
 
-	for(; *s != '\0'; s++)
-		index = (a*index + *s) % HT_SIZE;
-	if ( index < 0 )
+	for (; *s != '\0'; s++)
+		index = (a * index + *s) % HT_SIZE;
+	if (index < 0)
 		index *= -1;
 
 	t = pHashTable[index];
-	while ( t != NULL )
+	while (t != NULL)
 	{
-		if ( strcmp(t->Key, Key) == 0 )
+		if (strcmp(t->Key, Key) == 0)
 		{
 			pDati->Key = t->Key;
 			pDati->uniqueName = t->uniqueName;
@@ -146,87 +146,87 @@ void htInsert(CompilerContext *ctx, HashTable **pHashTable, char *Key, enumTipo0
 	int index = 0;
 	HashTable *t = NULL;
 	int a = 31415;
-	//int b = 27183;
+	// int b = 27183;
 	char *s = Key;
 
-	for(; *s != '\0'; s++)
-		index = (a*index + *s) % HT_SIZE;
-	if ( index < 0 )
+	for (; *s != '\0'; s++)
+		index = (a * index + *s) % HT_SIZE;
+	if (index < 0)
 		index *= -1;
 
 	t = pHashTable[index];
-	if ( t == NULL )
+	if (t == NULL)
 	{
 		pHashTable[index] = htNewNode(ctx, Key, t0, t1, t2, v, bInizializzato, bDecl, frameIndex);
 		return;
 	}
 
-	while ( t != NULL )
+	while (t != NULL)
 	{
-		if ( strcmp(t->Key, Key) == 0 )
+		if (strcmp(t->Key, Key) == 0)
 		{
-			//pHashTable[index]->pLista = ListAppend(pHashTable[index]->pLista, pos);
+			// pHashTable[index]->pLista = ListAppend(pHashTable[index]->pLista, pos);
 			printf("\nError: Key %s is already present in the hashtable\n", Key);
 			return;
 		}
-		if ( t->next == NULL )
+		if (t->next == NULL)
 		{
 			t->next = htNewNode(ctx, Key, t0, t1, t2, v, bInizializzato, bDecl, frameIndex);
-			//t = t->next;
-			//t->next = NULL;
+			// t = t->next;
+			// t->next = NULL;
 			return;
 		}
 		t = t->next;
 	}
 }
 
-void htFree(CompilerContext *ctx, HashTable* first)
+void htFree(CompilerContext *ctx, HashTable *first)
 {
 	(void)ctx;
 	HashTable *n1 = first, *n2 = NULL;
-	while ( n1 != NULL )
+	while (n1 != NULL)
 	{
 		n2 = n1->next;
-		if ( n1->Key )
+		if (n1->Key)
 		{
 			free(n1->Key);
 			n1->Key = NULL;
 		}
-		if ( n1->uniqueName )
+		if (n1->uniqueName)
 		{
 			free(n1->uniqueName);
 			n1->uniqueName = NULL;
 		}
 
-		if ( n1->Tipo0 == T_SIMPLE && n1->Tipo1 == T_STRING )
+		if (n1->Tipo0 == T_SIMPLE && n1->Tipo1 == T_STRING)
 		{
-			if ( n1->Value.strVal )
+			if (n1->Value.strVal)
 			{
 				free(n1->Value.strVal);
 				n1->Value.strVal = NULL;
 			}
 		}
-		else if ( n1->Tipo0 == T_ARRAY )
+		else if (n1->Tipo0 == T_ARRAY)
 		{
-			if ( n1->Tipo1 != T_STRING )
+			if (n1->Tipo1 != T_STRING)
 			{
 				free(n1->Value.pArrayDef->pArray);
 				n1->Value.pArrayDef->pArray = NULL;
 			}
 			else
 			{
-				char **pszArray = (char**)n1->Value.pArrayDef->pArray;
-				if ( pszArray != NULL && n1->Value.pArrayDef->sizes != NULL )
+				char **pszArray = (char **)n1->Value.pArrayDef->pArray;
+				if (pszArray != NULL && n1->Value.pArrayDef->sizes != NULL)
 				{
 					int k;
 					int count = 1;
-					for ( k = 0; k < n1->Value.pArrayDef->countIndexes; k++ )
+					for (k = 0; k < n1->Value.pArrayDef->countIndexes; k++)
 					{
 						count *= n1->Value.pArrayDef->sizes[k];
 					}
-					for ( k = 0; k < count; k++ )
+					for (k = 0; k < count; k++)
 					{
-						if ( pszArray[k] != NULL )
+						if (pszArray[k] != NULL)
 							free(pszArray[k]);
 					}
 				}
@@ -249,15 +249,15 @@ void htPrint(CompilerContext *ctx, HashTable **pHashTable)
 	int index;
 	HashTable *t = NULL;
 
-	for ( index = 0; index < HT_SIZE - 1; index++ )
+	for (index = 0; index < HT_SIZE - 1; index++)
 	{
 		t = pHashTable[index];
-		while ( t != NULL )
+		while (t != NULL)
 		{
-			if ( t->Tipo0 == T_SIMPLE && t->bInizializzato )
+			if (t->Tipo0 == T_SIMPLE && t->bInizializzato)
 			{
 				printf("%5d: '%s' -> Value : ", index, t->Key);
-				switch ( t->Tipo1 )
+				switch (t->Tipo1)
 				{
 				case T_INTEGER:
 					printf("int %d ", t->Value.iVal);
@@ -266,7 +266,7 @@ void htPrint(CompilerContext *ctx, HashTable **pHashTable)
 					printf("real %lf ", t->Value.dblVal);
 					break;
 				case T_BOOLEAN:
-					if ( t->Value.bVal )
+					if (t->Value.bVal)
 						printf("bool true ");
 					else
 						printf("bool false ");
@@ -276,7 +276,7 @@ void htPrint(CompilerContext *ctx, HashTable **pHashTable)
 					break;
 				}
 			}
-			else if ( t->Tipo0 == T_SIMPLE )
+			else if (t->Tipo0 == T_SIMPLE)
 			{
 				printf("%5d: '%s' -> Value : uninitialized ", index, t->Key);
 			}
@@ -284,10 +284,10 @@ void htPrint(CompilerContext *ctx, HashTable **pHashTable)
 			{
 				int k;
 				printf("%5d: '%s' -> array", index, t->Key);
-				for ( k = 0; k < t->Value.pArrayDef->countIndexes; k++ )
+				for (k = 0; k < t->Value.pArrayDef->countIndexes; k++)
 					printf("[%d]", t->Value.pArrayDef->sizes[k]);
-				printf(" of " );
-				switch ( t->Tipo1 )
+				printf(" of ");
+				switch (t->Tipo1)
 				{
 				case T_INTEGER:
 					printf("integer ");
@@ -316,15 +316,15 @@ void htPrintTAC(CompilerContext *ctx, HashTable **pHashTable)
 	int index;
 	HashTable *t = NULL;
 
-	for ( index = 0; index < HT_SIZE - 1; index++ )
+	for (index = 0; index < HT_SIZE - 1; index++)
 	{
 		t = pHashTable[index];
-		while ( t != NULL )
+		while (t != NULL)
 		{
-			if ( t->Tipo0 == T_SIMPLE && t->bInizializzato )
+			if (t->Tipo0 == T_SIMPLE && t->bInizializzato)
 			{
 				printf("%s = ", t->Key);
-				switch ( t->Tipo1 )
+				switch (t->Tipo1)
 				{
 				case T_INTEGER:
 					printf("%d\n", t->Value.iVal);
@@ -333,7 +333,7 @@ void htPrintTAC(CompilerContext *ctx, HashTable **pHashTable)
 					printf("%lf\n", t->Value.dblVal);
 					break;
 				case T_BOOLEAN:
-					if ( t->Value.bVal )
+					if (t->Value.bVal)
 						printf("true\n");
 					else
 						printf("false\n");
@@ -348,7 +348,6 @@ void htPrintTAC(CompilerContext *ctx, HashTable **pHashTable)
 	}
 }
 
-
 // -------------------------- Scope stack -----------------------------------------
 
 void scopeInit(CompilerContext *ctx, Scope *pScope)
@@ -359,10 +358,10 @@ void scopeInit(CompilerContext *ctx, Scope *pScope)
 
 	pScope->top = 0;
 
-	pHT = (HashTable**)malloc(sizeof(HashTable*) * HT_SIZE);
-	if ( pHT != NULL )
+	pHT = (HashTable **)malloc(sizeof(HashTable *) * HT_SIZE);
+	if (pHT != NULL)
 	{
-		for ( x = 0; x < HT_SIZE; x++ )
+		for (x = 0; x < HT_SIZE; x++)
 		{
 			pHT[x] = NULL;
 		}
@@ -375,7 +374,7 @@ void scopeInit(CompilerContext *ctx, Scope *pScope)
 
 	pScope->stack[pScope->top] = pHT;
 
-	for ( x = 1; x < SCOPE_SIZE; x++ )
+	for (x = 1; x < SCOPE_SIZE; x++)
 		pScope->stack[x] = NULL;
 }
 
@@ -386,17 +385,17 @@ void scopePush(CompilerContext *ctx, Scope *pScope)
 	int x;
 
 	pScope->top++;
-	if ( pScope->top > SCOPE_SIZE - 1 )
+	if (pScope->top > SCOPE_SIZE - 1)
 	{
 		printf("Scope stack full!\n");
 		pScope->top = SCOPE_SIZE - 1;
 		return;
 	}
 
-	pHT = (HashTable**)malloc(sizeof(HashTable*) * HT_SIZE);
-	if ( pHT != NULL )
+	pHT = (HashTable **)malloc(sizeof(HashTable *) * HT_SIZE);
+	if (pHT != NULL)
 	{
-		for ( x = 0; x < HT_SIZE; x++ )
+		for (x = 0; x < HT_SIZE; x++)
 		{
 			pHT[x] = NULL;
 		}
@@ -415,11 +414,11 @@ int scopePop(CompilerContext *ctx, Scope *pScope)
 	HashTable **pHT = NULL;
 	int x;
 
-	if ( pScope->top < 0 )
+	if (pScope->top < 0)
 		return pScope->top;
 
 	pHT = pScope->stack[pScope->top];
-	for ( x = 0; x < HT_SIZE; x++)
+	for (x = 0; x < HT_SIZE; x++)
 		htFree(ctx, pHT[x]);
 	free(pHT);
 	pHT = NULL;
@@ -431,19 +430,19 @@ int scopePop(CompilerContext *ctx, Scope *pScope)
 
 void scopeFree(CompilerContext *ctx, Scope *pScope)
 {
-	while ( scopePop(ctx, pScope) >= 0 )
+	while (scopePop(ctx, pScope) >= 0)
 		;
 }
 
-int scopeFind(CompilerContext *ctx, Scope* pScope, char *Key, HashTable *pDati)
+int scopeFind(CompilerContext *ctx, Scope *pScope, char *Key, HashTable *pDati)
 {
 	HashTable **pHT = NULL;
 	int x;
 
-	for ( x = pScope->top; x >= 0; x-- )
+	for (x = pScope->top; x >= 0; x--)
 	{
 		pHT = pScope->stack[x];
-		if ( htFind(ctx, pHT, Key, pDati) >= 0 )
+		if (htFind(ctx, pHT, Key, pDati) >= 0)
 		{
 			return 1;
 		}
@@ -459,7 +458,7 @@ int scopeInsert(CompilerContext *ctx, Scope *pScope, char *Key, enumTipo0 t0, en
 
 	pHT = pScope->stack[pScope->top];
 
-	if ( htFind(ctx, pHT, Key, &Dati) >= 0 )
+	if (htFind(ctx, pHT, Key, &Dati) >= 0)
 	{
 		printf("Error: variable '%s' has already been declared in scope %d\n", Key, pScope->top);
 		return 0;
@@ -477,19 +476,19 @@ int scopeUpdateValue(CompilerContext *ctx, Scope *pScope, char *Key, enumTipo0 t
 	int x;
 	int index;
 
-	for ( x = pScope->top; x >= 0; x-- )
+	for (x = pScope->top; x >= 0; x--)
 	{
 		pHT = pScope->stack[x];
 
 		index = htFind(ctx, pHT, Key, &Dati);
-		if ( index >= 0 )
+		if (index >= 0)
 		{
 			HashTable *pTable = pHT[index];
-			while ( strcmp(pTable->Key, Key) != 0 )
+			while (strcmp(pTable->Key, Key) != 0)
 				pTable = pTable->next;
 
-			if ( pTable->Tipo0 == T_SIMPLE && pTable->Tipo1 == T_STRING &&
-				 pTable->Value.strVal != NULL && pTable->Value.strVal != v.strVal )
+			if (pTable->Tipo0 == T_SIMPLE && pTable->Tipo1 == T_STRING &&
+				pTable->Value.strVal != NULL && pTable->Value.strVal != v.strVal)
 			{
 				free(pTable->Value.strVal);
 				pTable->Value.strVal = NULL;
@@ -500,7 +499,7 @@ int scopeUpdateValue(CompilerContext *ctx, Scope *pScope, char *Key, enumTipo0 t
 			pTable->Tipo2 = t2;
 			pTable->Value = v;
 			pTable->bInizializzato = bInizializzato;
-			if ( bDecl != -1 )
+			if (bDecl != -1)
 				pTable->bDecl = bDecl;
 
 			return 1;
@@ -511,7 +510,6 @@ int scopeUpdateValue(CompilerContext *ctx, Scope *pScope, char *Key, enumTipo0 t
 	return 0;
 }
 
-
 // -------------------------- Unique names and persistent scopes -----------------------------------------
 
 static int htIndexOf(const char *Key)
@@ -520,9 +518,9 @@ static int htIndexOf(const char *Key)
 	int a = 31415;
 	const char *s = Key;
 
-	for(; *s != '\0'; s++)
-		index = (a*index + *s) % HT_SIZE;
-	if ( index < 0 )
+	for (; *s != '\0'; s++)
+		index = (a * index + *s) % HT_SIZE;
+	if (index < 0)
 		index *= -1;
 
 	return index;
@@ -535,16 +533,16 @@ static int uniqueNameInUse(Scope *pScope, const char *cand)
 	int x, k;
 	HashTable *t;
 
-	for ( x = 0; x <= pScope->top; x++ )
+	for (x = 0; x <= pScope->top; x++)
 	{
 		HashTable **pHT = pScope->stack[x];
-		if ( pHT == NULL )
+		if (pHT == NULL)
 			continue;
-		for ( k = 0; k < HT_SIZE; k++ )
+		for (k = 0; k < HT_SIZE; k++)
 		{
-			for ( t = pHT[k]; t != NULL; t = t->next )
+			for (t = pHT[k]; t != NULL; t = t->next)
 			{
-				if ( t->uniqueName != NULL && strcmp(t->uniqueName, cand) == 0 )
+				if (t->uniqueName != NULL && strcmp(t->uniqueName, cand) == 0)
 					return 1;
 			}
 		}
@@ -561,36 +559,36 @@ void scopeAssignUniqueName(CompilerContext *ctx, Scope *pScope, const char *Key)
 	char cand[512];
 	int n = 0;
 
-	for ( t = pHT[htIndexOf(Key)]; t != NULL; t = t->next )
+	for (t = pHT[htIndexOf(Key)]; t != NULL; t = t->next)
 	{
-		if ( strcmp(t->Key, Key) == 0 )
+		if (strcmp(t->Key, Key) == 0)
 			break;
 	}
-	if ( t == NULL )
+	if (t == NULL)
 		return;
 
 	t->isGlobal = (pScope->top == 0);
 
 	/* Root scope keeps original names (source names do not
 	   never contain '.', so "x.1" cannot collide with a user variable). */
-	if ( pScope->top > 0 )
+	if (pScope->top > 0)
 	{
 		/* Newly inserted node already has uniqueName == Key: temporarily exclude it from control. */
 		char *saved = t->uniqueName;
 		t->uniqueName = NULL;
 
 		snprintf(cand, sizeof(cand), "%s", Key);
-		while ( uniqueNameInUse(pScope, cand) )
+		while (uniqueNameInUse(pScope, cand))
 		{
 			n++;
 			snprintf(cand, sizeof(cand), "%s.%d", Key, n);
 		}
 
 		t->uniqueName = saved;
-		if ( n > 0 )
+		if (n > 0)
 		{
-			char *newName = (char*)malloc(strlen(cand) + 1);
-			if ( newName != NULL )
+			char *newName = (char *)malloc(strlen(cand) + 1);
+			if (newName != NULL)
 			{
 				strcpy(newName, cand);
 				free(t->uniqueName);
@@ -607,23 +605,23 @@ int scopePopKeep(CompilerContext *ctx, Scope *pScope)
 	HashTable **pRoot;
 	int x;
 
-	if ( pScope->top <= 0 )
+	if (pScope->top <= 0)
 		return pScope->top;
 
 	pHT = pScope->stack[pScope->top];
 	pRoot = pScope->stack[0];
 
-	for ( x = 0; x < HT_SIZE; x++ )
+	for (x = 0; x < HT_SIZE; x++)
 	{
 		HashTable *n = pHT[x];
-		while ( n != NULL )
+		while (n != NULL)
 		{
 			HashTable *next = n->next;
 			int idx = htIndexOf(n->uniqueName);
 
 			/* key becomes the unique name */
 			free(n->Key);
-			n->Key = (char*)malloc(strlen(n->uniqueName) + 1);
+			n->Key = (char *)malloc(strlen(n->uniqueName) + 1);
 			strcpy(n->Key, n->uniqueName);
 
 			n->next = pRoot[idx];
@@ -640,7 +638,6 @@ int scopePopKeep(CompilerContext *ctx, Scope *pScope)
 	return pScope->top;
 }
 
-
 ArrayDef *arrayDefClone(const ArrayDef *src, enumTipo1 t1)
 {
 	ArrayDef *a;
@@ -648,35 +645,35 @@ ArrayDef *arrayDefClone(const ArrayDef *src, enumTipo1 t1)
 	size_t elemSize;
 	int k;
 
-	if ( src == NULL || src->sizes == NULL )
+	if (src == NULL || src->sizes == NULL)
 		return NULL;
 
-	for ( k = 0; k < src->countIndexes; k++ )
+	for (k = 0; k < src->countIndexes; k++)
 		count *= (size_t)src->sizes[k];
 
-	if ( t1 == T_REAL )
+	if (t1 == T_REAL)
 		elemSize = sizeof(double);
-	else if ( t1 == T_STRING )
-		elemSize = sizeof(char*);
+	else if (t1 == T_STRING)
+		elemSize = sizeof(char *);
 	else
 		elemSize = sizeof(int);
 
-	a = (ArrayDef*)calloc(1, sizeof(ArrayDef));
-	if ( a == NULL )
+	a = (ArrayDef *)calloc(1, sizeof(ArrayDef));
+	if (a == NULL)
 		return NULL;
 
 	a->countIndexes = src->countIndexes;
 	a->indexes = NULL;
-	a->sizes = (int*)malloc((size_t)src->countIndexes * sizeof(int));
+	a->sizes = (int *)malloc((size_t)src->countIndexes * sizeof(int));
 	a->pArray = calloc(count, elemSize);
-	if ( a->sizes == NULL || a->pArray == NULL )
+	if (a->sizes == NULL || a->pArray == NULL)
 	{
 		free(a->sizes);
 		free(a->pArray);
 		free(a);
 		return NULL;
 	}
-	for ( k = 0; k < src->countIndexes; k++ )
+	for (k = 0; k < src->countIndexes; k++)
 		a->sizes[k] = src->sizes[k];
 
 	return a;
@@ -684,7 +681,7 @@ ArrayDef *arrayDefClone(const ArrayDef *src, enumTipo1 t1)
 
 void arrayDefFreeEmpty(ArrayDef *a)
 {
-	if ( a == NULL )
+	if (a == NULL)
 		return;
 	free(a->pArray);
 	free(a->sizes);
