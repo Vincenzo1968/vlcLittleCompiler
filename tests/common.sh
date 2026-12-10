@@ -7,7 +7,7 @@ WINE_BIN=$(command -v wine64 || command -v wine || true)
 norm() { tr -s ' \r\n\t' ' ' | sed 's/^ //; s/ $//'; }
 
 run_case() {
-    PRG="$1"
+    PRG="${srcdir:-.}/$1"
     INPUT="$2"
     NAME=$(basename "$PRG" .prg)
 
